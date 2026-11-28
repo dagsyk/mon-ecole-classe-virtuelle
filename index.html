@@ -98,6 +98,26 @@
     MON ÉCOLE EN LIGNE — Classe virtuelle
   </footer>
 
+  function recevoirPiste(track, publication, participant) {
+    const element = track.attach();
+    const videos = document.getElementById("videos");
+
+    element.dataset.participant = participant.identity;
+
+    if (track.kind === "video") {
+      element.style.width = "320px";
+      element.style.maxWidth = "100%";
+    }
+
+    videos.appendChild(element);
+  }
+
+  function retirerPiste(track) {
+    track.detach().forEach(element => element.remove());
+  }
+
+  connecterSalle();
+</script>
 </body>
 </html>
 
