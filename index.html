@@ -91,6 +91,25 @@
       </p>
 
       <div id="videos"></div>
+      <div id="commandes" style="display:flex; flex-wrap:wrap; gap:10px; margin-top:25px;">
+
+  <button id="btnMicro" disabled>
+    Activer le microphone
+  </button>
+
+  <button id="btnCamera" disabled>
+    Activer la caméra
+  </button>
+
+  <button id="btnPartage" disabled>
+    Partager mon écran
+  </button>
+
+  <button id="btnQuitter" disabled>
+    Quitter le cours
+  </button>
+
+</div>
     </section>
   </main>
 
@@ -136,7 +155,11 @@
       await salle.connect(urlLiveKit, jeton);
 
       statut.textContent = "Vous êtes connecté à la salle de cours.";
-
+      document.getElementById("btnMicro").disabled = false;
+       document.getElementById("btnCamera").disabled = false;
+     document.getElementById("btnPartage").disabled = false;
+     document.getElementById("btnQuitter").disabled = false;
+  
     } catch (erreur) {
       statut.textContent = "Erreur : " + erreur.message;
       console.error(erreur);
@@ -160,7 +183,80 @@
   function retirerPiste(track) {
     track.detach().forEach(element => element.remove());
   }
+// État des commandes
+let microActif = false;
+let cameraActive = false;
+let partageActif = false;
 
+// MICROPHONE
+document.getElementById("btnMicro").addEventListener("click", async function() {
+  try {
+    microActif = !microActif;
+    await salle.localParticipant.setMicrophoneEnabled(microActif);
+
+    this.textContent = microActif
+      ? "Désactiver le microphone"
+      : "Activer le microphone";
+
+  } catch (erreur) {
+    microActif = false;
+    document.getElementById("statut").textContent =
+      "Erreur microphone : " + erreur.message;
+  }
+});
+
+// CAMÉRA
+document.getElementById("btnCamera").addEventListener("click", async function() {
+  try {
+    cameraActive = !cameraActive;
+    await salle.localParticipant.setCameraEnabled(cameraActive);
+
+    this.textContent = cameraActive
+      ? "Désactiver la caméra"
+      : "Activer la caméra";
+
+  } catch (erreur) {
+    cameraActive = false;
+    document.getElementById("statut").textContent =
+      "Erreur caméra : " + erreur.message;
+  }
+});
+
+// PARTAGE D'ÉCRAN
+document.getElementById("btnPartage").addEventListener("click", async function() {
+  try {
+    partageActif = !partageActif;
+    await salle.localParticipant.setScreenShareEnabled(partageActif);
+
+    this.textContent = partageActif
+      ? "Arrêter le partage"
+      : "Partager mon écran";
+
+  } catch (erreur) {
+    partageActif = false;
+    document.getElementById("statut").textContent =
+      "Erreur partage d'écran : " + erreur.message;
+  }
+});
+
+// QUITTER LE COURS
+document.getElementById("btnQuitter").addEventListener("click", async function() {
+  if (salle) {
+    await salle.disconnect();
+    salle = null;
+  }
+
+  document.getElementById("videos").innerHTML = "";
+  document.getElementById("statut").textContent =
+    "Vous avez quitté le cours.";
+
+  document.getElementById("btnMicro").disabled = true;
+  document.getElementById("btnCamera").disabled = true;
+  document.getElementById("btnPartage").disabled = true;
+  document.getElementById("btnQuitter").disabled = true;
+});
+  
+  
   connecterSalle();
 </script>
 </body>
