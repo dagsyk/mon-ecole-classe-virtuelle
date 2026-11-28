@@ -1,1 +1,102 @@
 
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Classe virtuelle - MON ÉCOLE EN LIGNE</title>
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #0f172a;
+      color: white;
+    }
+
+    header {
+      padding: 20px;
+      background: #1e293b;
+      border-bottom: 1px solid #334155;
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 22px;
+    }
+
+    header p {
+      margin: 8px 0 0;
+      color: #94a3b8;
+    }
+
+    main {
+      max-width: 1200px;
+      margin: auto;
+      padding: 25px;
+    }
+
+    #salle {
+      background: #1e293b;
+      border-radius: 12px;
+      padding: 20px;
+      min-height: 400px;
+    }
+
+    #videos {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 15px;
+      margin-top: 20px;
+    }
+
+    #videos video {
+      width: 320px;
+      max-width: 100%;
+      background: #000;
+      border-radius: 10px;
+    }
+
+    #statut {
+      color: #94a3b8;
+      margin-top: 15px;
+    }
+
+    footer {
+      text-align: center;
+      color: #64748b;
+      padding: 20px;
+    }
+  </style>
+</head>
+
+<body>
+
+  <header>
+    <h1>MON ÉCOLE EN LIGNE</h1>
+    <p>Classe virtuelle</p>
+  </header>
+
+  <main>
+    <section id="salle">
+      <h2 id="nomCours">Salle de cours</h2>
+
+      <p id="statut">
+        En attente de connexion...
+      </p>
+
+      <div id="videos"></div>
+    </section>
+  </main>
+
+  <footer>
+    MON ÉCOLE EN LIGNE — Classe virtuelle
+  </footer>
+
+</body>
+</html>
+
