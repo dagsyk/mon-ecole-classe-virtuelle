@@ -98,6 +98,51 @@
     MON ÉCOLE EN LIGNE — Classe virtuelle
   </footer>
 <script>
+  let salle = null;
+
+  const parametres = new URLSearchParams(
+    window.location.hash.substring(1)
+  );
+
+  const jeton = parametres.get("jeton");
+  const urlLiveKit = parametres.get("url");
+  const nomCours = parametres.get("cours");
+
+  history.replaceState(null, "", window.location.pathname);
+
+  async function connecterSalle() {
+    const statut = document.getElementById("statut");
+
+    try {
+      if (!window.LivekitClient) {
+        throw new Error("La bibliothèque LiveKit n'est pas chargée.");
+      }
+
+      if (!jeton || !urlLiveKit) {
+        throw new Error("Informations de connexion manquantes.");
+      }
+
+      document.getElementById("nomCours").textContent =
+        nomCours || "Salle de cours";
+
+      statut.textContent = "Connexion à la salle en cours...";
+
+      salle = new LivekitClient.Room();
+
+      salle
+        .on(LivekitClient.RoomEvent.TrackSubscribed, recevoirPiste)
+        .on(LivekitClient.RoomEvent.TrackUnsubscribed, retirerPiste);
+
+      await salle.connect(urlLiveKit, jeton);
+
+      statut.textContent = "Vous êtes connecté à la salle de cours.";
+
+    } catch (erreur) {
+      statut.textContent = "Erreur : " + erreur.message;
+      console.error(erreur);
+    }
+  }
+
   function recevoirPiste(track, publication, participant) {
     const element = track.attach();
     const videos = document.getElementById("videos");
