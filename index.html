@@ -488,6 +488,15 @@ footer {
       
       await salle.connect(urlLiveKit, jeton);
 
+      salle
+  .on(LivekitClient.RoomEvent.ParticipantConnected, function(participant) {
+    actualiserListeParticipants();
+  })
+  .on(LivekitClient.RoomEvent.ParticipantDisconnected, function(participant) {
+    actualiserListeParticipants();
+  });
+
+      actualiserListeParticipants();
       statut.textContent = "Vous êtes connecté à la salle de cours.";
       document.getElementById("btnMicro").disabled = false;
        document.getElementById("btnCamera").disabled = false;
@@ -513,7 +522,41 @@ footer {
 
     videos.appendChild(element);
   }
+// ACTUALISER LA LISTE DES PARTICIPANTS
+function actualiserListeParticipants() {
 
+  const zone = document.getElementById("listeParticipants");
+
+  if (!salle) return;
+
+  const participants = Array.from(
+    salle.remoteParticipants.values()
+  );
+
+  zone.innerHTML = "";
+
+  if (participants.length === 0) {
+    zone.textContent = "En attente des participants...";
+    return;
+  }
+
+  participants.forEach(function(participant) {
+
+    const ligne = document.createElement("div");
+
+    ligne.textContent = "👨‍🎓 " + participant.identity;
+
+    ligne.style.padding = "8px";
+    ligne.style.marginBottom = "5px";
+    ligne.style.background = "#e8f5e9";
+    ligne.style.borderRadius = "6px";
+
+    zone.appendChild(ligne);
+
+  });
+}
+
+  
   function retirerPiste(track) {
     track.detach().forEach(element => element.remove());
   }
