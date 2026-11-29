@@ -551,6 +551,8 @@ document.getElementById("btnCamera").addEventListener("click", async function() 
 
       const publications = salle.localParticipant.videoTrackPublications;
       let pisteVideoLocale = null;
+      console.log("Publications caméra :", publications);
+console.log("Participant local :", salle.localParticipant.identity);
 
       for (const publication of publications.values()) {
         if (publication.track) {
