@@ -459,6 +459,7 @@ footer {
   const urlLiveKit = parametres.get("url");
   const nomCours = parametres.get("cours");
   const roleUtilisateur = parametres.get("role") || "ETUDIANT";
+  const nomUtilisateur = parametres.get("nom") || "";
 
   history.replaceState(null, "", window.location.pathname);
 
@@ -554,7 +555,19 @@ console.log("Participants détectés :", participants);
 
     const ligne = document.createElement("div");
 
-    ligne.textContent = "👨‍🎓 " + participant.identity;
+  let nomAffiche = participant.identity;
+
+try {
+  const infos = participant.metadata
+    ? JSON.parse(participant.metadata)
+    : {};
+
+  if (infos.nomComplet) {
+    nomAffiche = infos.nomComplet;
+  }
+} catch (e) {}
+
+ligne.textContent = "👨‍🎓 " + nomAffiche;
 
     ligne.style.padding = "8px";
     ligne.style.marginBottom = "5px";
