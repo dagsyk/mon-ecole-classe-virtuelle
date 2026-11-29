@@ -538,12 +538,46 @@ document.getElementById("btnMicro").addEventListener("click", async function() {
       "Erreur microphone : " + erreur.message;
   }
 });
-
 // CAMÉRA
 document.getElementById("btnCamera").addEventListener("click", async function() {
   try {
     cameraActive = !cameraActive;
+
     await salle.localParticipant.setCameraEnabled(cameraActive);
+
+    const videos = document.getElementById("videos");
+
+    if (cameraActive) {
+
+      const publications = salle.localParticipant.videoTrackPublications;
+      let pisteVideoLocale = null;
+
+      for (const publication of publications.values()) {
+        if (publication.track) {
+          pisteVideoLocale = publication.track;
+          break;
+        }
+      }
+
+      if (pisteVideoLocale) {
+        const element = pisteVideoLocale.attach();
+
+        element.dataset.localCamera = "true";
+        element.dataset.participant = salle.localParticipant.identity;
+        element.style.width = "320px";
+        element.style.maxWidth = "100%";
+
+        videos.appendChild(element);
+      }
+
+    } else {
+
+      const videoLocale = videos.querySelector('[data-local-camera="true"]');
+
+      if (videoLocale) {
+        videoLocale.remove();
+      }
+    }
 
     this.textContent = cameraActive
       ? "Désactiver la caméra"
@@ -551,6 +585,7 @@ document.getElementById("btnCamera").addEventListener("click", async function() 
 
   } catch (erreur) {
     cameraActive = false;
+
     document.getElementById("statut").textContent =
       "Erreur caméra : " + erreur.message;
   }
