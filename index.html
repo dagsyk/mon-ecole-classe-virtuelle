@@ -7,72 +7,281 @@
   <title>Classe virtuelle - MON ÉCOLE EN LIGNE</title>
   <script src="https://cdn.jsdelivr.net/npm/livekit-client/dist/livekit-client.umd.min.js"></script>
 
-  <style>
-    * {
-      box-sizing: border-box;
-    }
+<style>
+* {
+  box-sizing: border-box;
+}
 
-    body {
-      margin: 0;
-      font-family: Arial, sans-serif;
-      background: #0f172a;
-      color: white;
-    }
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: #e8edf4;
+  color: #1e293b;
+}
 
-    header {
-      padding: 20px;
-      background: #1e293b;
-      border-bottom: 1px solid #334155;
-    }
+header {
+  height: 65px;
+  padding: 15px 22px;
+  background: #173b67;
+  color: white;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
 
-    header h1 {
-      margin: 0;
-      font-size: 22px;
-    }
+header h1 {
+  margin: 0;
+  font-size: 20px;
+}
 
-    header p {
-      margin: 8px 0 0;
-      color: #94a3b8;
-    }
+header p {
+  margin: 0;
+  color: #dbeafe;
+}
 
-    main {
-      max-width: 1200px;
-      margin: auto;
-      padding: 25px;
-    }
+main {
+  width: 100%;
+  padding: 15px;
+}
 
-    #salle {
-      background: #1e293b;
-      border-radius: 12px;
-      padding: 20px;
-      min-height: 400px;
-    }
+#salle {
+  background: white;
+  border-radius: 12px;
+  padding: 18px;
+  min-height: calc(100vh - 130px);
+  box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+}
 
-    #videos {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 15px;
-      margin-top: 20px;
-    }
+#nomCours {
+  margin-top: 0;
+  color: #173b67;
+}
 
-    #videos video {
-      width: 320px;
-      max-width: 100%;
-      background: #000;
-      border-radius: 10px;
-    }
+#statut {
+  color: #64748b;
+  margin: 10px 0;
+}
 
-    #statut {
-      color: #94a3b8;
-      margin-top: 15px;
-    }
+#videos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 15px;
+  margin-top: 20px;
+}
 
-    footer {
-      text-align: center;
-      color: #64748b;
-      padding: 20px;
-    }
-  </style>
+#videos video {
+  width: 320px;
+  max-width: 100%;
+  background: #000;
+  border-radius: 10px;
+}
+
+#commandes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+#commandes button {
+  background: #173b67;
+  color: white;
+  padding: 11px 16px;
+  border: none;
+  border-radius: 7px;
+  cursor: pointer;
+}
+
+#commandes button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+footer {
+  text-align: center;
+  color: #64748b;
+  padding: 15px;
+}
+
+@media (max-width: 700px) {
+  header {
+    height: auto;
+    gap: 8px;
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  main {
+    padding: 8px;
+  }
+
+  #salle {
+    padding: 12px;
+  }
+
+  #videos video {
+    width: 100%;
+  }
+
+  #commandes button {
+    flex: 1 1 140px;
+  }
+}
+
+/* EN-TÊTE DU COURS */
+.entete-cours {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  flex-wrap: wrap;
+  border-bottom: 1px solid #e2e8f0;
+  padding-bottom: 12px;
+}
+
+#statutConnexion {
+  background: #dcfce7;
+  color: #166534;
+  padding: 8px 14px;
+  border-radius: 20px;
+  font-size: 13px;
+}
+
+/* ORGANISATION DE LA SALLE */
+.espace-travail {
+  display: grid;
+  grid-template-columns: 280px minmax(0, 1fr);
+  gap: 18px;
+  margin-top: 20px;
+  min-height: 520px;
+}
+
+/* COLONNE DES PARTICIPANTS */
+.colonne-participants {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+}
+
+.bloc-video,
+.bloc-etudiants {
+  background: #f1f5f9;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 12px;
+}
+
+.bloc-video h3,
+.bloc-etudiants h3 {
+  margin: 0 0 12px;
+  font-size: 15px;
+  color: #173b67;
+}
+
+#videos {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+#videos video {
+  width: 100%;
+  max-width: 100%;
+  background: #000;
+  border-radius: 8px;
+}
+
+#listeParticipants {
+  font-size: 14px;
+  color: #475569;
+}
+
+/* ZONE DU TABLEAU */
+.zone-tableau {
+  min-width: 0;
+  background: #f8fafc;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.barre-onglets {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px;
+  background: #e2e8f0;
+  border-bottom: 1px solid #cbd5e1;
+}
+
+.onglet {
+  padding: 10px 16px;
+  border: none;
+  border-radius: 6px;
+  background: #cbd5e1;
+  color: #334155;
+  cursor: pointer;
+}
+
+.onglet.actif {
+  background: #173b67;
+  color: white;
+}
+
+#ajouterOnglet {
+  width: 38px;
+  height: 38px;
+  border: none;
+  border-radius: 6px;
+  background: #16834a;
+  color: white;
+  font-size: 24px;
+  cursor: pointer;
+}
+
+#contenuTableau {
+  min-height: 480px;
+  padding: 15px;
+  background: white;
+}
+
+#zoneTableauBlanc {
+  min-height: 450px;
+  border: 1px dashed #cbd5e1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  color: #64748b;
+}
+
+/* ADAPTATION AUX TÉLÉPHONES */
+@media (max-width: 800px) {
+  .espace-travail {
+    grid-template-columns: 1fr;
+  }
+
+  .colonne-participants {
+    order: 1;
+  }
+
+  .zone-tableau {
+    order: 2;
+  }
+
+  #contenuTableau {
+    min-height: 350px;
+  }
+
+  #zoneTableauBlanc {
+    min-height: 320px;
+  }
+}
+
+  
+</style>
+
 </head>
 
 <body>
@@ -82,36 +291,83 @@
     <p>Classe virtuelle</p>
   </header>
 
-  <main>
-    <section id="salle">
-      <h2 id="nomCours">Salle de cours</h2>
+  
+<main>
+  <section id="salle">
 
-      <p id="statut">
-        En attente de connexion...
-      </p>
+    <div class="entete-cours">
+      <div>
+        <h2 id="nomCours">Salle de cours</h2>
+        <p id="statut">En attente de connexion...</p>
+      </div>
+      <div id="statutConnexion">Salle virtuelle</div>
+    </div>
 
-      <div id="videos"></div>
-      <div id="commandes" style="display:flex; flex-wrap:wrap; gap:10px; margin-top:25px;">
+    <div class="espace-travail">
 
-  <button id="btnMicro" disabled>
-    Activer le microphone
-  </button>
+      <!-- COLONNE GAUCHE -->
+      <aside class="colonne-participants">
 
-  <button id="btnCamera" disabled>
-    Activer la caméra
-  </button>
+        <div class="bloc-video">
+          <h3>Participants vidéo</h3>
+          <div id="videos"></div>
+        </div>
 
-  <button id="btnPartage" disabled>
-    Partager mon écran
-  </button>
+        <div class="bloc-etudiants">
+          <h3>Étudiants connectés</h3>
+          <div id="listeParticipants">
+            En attente des participants...
+          </div>
+        </div>
 
-  <button id="btnQuitter" disabled>
-    Quitter le cours
-  </button>
+      </aside>
 
-</div>
-    </section>
-  </main>
+      <!-- ZONE PRINCIPALE -->
+      <section class="zone-tableau">
+
+        <div class="barre-onglets">
+          <div id="listeOnglets">
+            <button class="onglet actif">Tableau 1</button>
+          </div>
+
+          <button id="ajouterOnglet" type="button">+</button>
+        </div>
+
+        <div id="contenuTableau">
+          <div id="zoneTableauBlanc">
+            <h2>Tableau blanc</h2>
+            <p>Votre espace de travail apparaîtra ici.</p>
+          </div>
+        </div>
+
+      </section>
+
+    </div>
+
+    <!-- COMMANDES -->
+    <div id="commandes">
+
+      <button id="btnMicro" disabled>
+        Activer le microphone
+      </button>
+
+      <button id="btnCamera" disabled>
+        Activer la caméra
+      </button>
+
+      <button id="btnPartage" disabled>
+        Partager mon écran
+      </button>
+
+      <button id="btnQuitter" disabled>
+        Quitter le cours
+      </button>
+
+    </div>
+
+  </section>
+</main>
+
 
   <footer>
     MON ÉCOLE EN LIGNE — Classe virtuelle
@@ -256,6 +512,84 @@ document.getElementById("btnQuitter").addEventListener("click", async function()
   document.getElementById("btnQuitter").disabled = true;
 });
   
+// ======================================
+// GESTION DES ONGLETS DU TABLEAU BLANC
+// ======================================
+
+const listeOnglets = document.getElementById("listeOnglets");
+const contenuTableau = document.getElementById("contenuTableau");
+const boutonAjouterOnglet = document.getElementById("ajouterOnglet");
+
+let numeroOnglet = 1;
+let ongletActif = 0;
+
+let onglets = [
+  {
+    nom: "Tableau 1",
+    contenu: contenuTableau.innerHTML
+  }
+];
+
+function afficherOnglets() {
+
+  listeOnglets.innerHTML = "";
+
+  onglets.forEach(function(onglet, index) {
+
+    const bouton = document.createElement("button");
+
+    bouton.type = "button";
+    bouton.textContent = onglet.nom;
+    bouton.className =
+      index === ongletActif ? "onglet actif" : "onglet";
+
+    bouton.addEventListener("click", function() {
+
+      onglets[ongletActif].contenu =
+        contenuTableau.innerHTML;
+
+      ongletActif = index;
+
+      contenuTableau.innerHTML =
+        onglets[ongletActif].contenu;
+
+      afficherOnglets();
+
+    });
+
+    listeOnglets.appendChild(bouton);
+
+  });
+
+}
+
+boutonAjouterOnglet.addEventListener("click", function() {
+
+  onglets[ongletActif].contenu =
+    contenuTableau.innerHTML;
+
+  numeroOnglet++;
+
+  onglets.push({
+    nom: "Tableau " + numeroOnglet,
+    contenu:
+      '<div id="zoneTableauBlanc">' +
+      '<h2>Tableau ' + numeroOnglet + '</h2>' +
+      '<p>Nouvel espace de travail</p>' +
+      '</div>'
+  });
+
+  ongletActif = onglets.length - 1;
+
+  contenuTableau.innerHTML =
+    onglets[ongletActif].contenu;
+
+  afficherOnglets();
+
+});
+
+afficherOnglets();
+
   
   connecterSalle();
 </script>
