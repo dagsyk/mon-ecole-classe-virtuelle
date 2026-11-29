@@ -527,6 +527,13 @@ function actualiserListeParticipants() {
 
   const zone = document.getElementById("listeParticipants");
 
+  if (roleUtilisateur !== "PROFESSEUR") {
+  zone.parentElement.style.display = "none";
+  return;
+}
+
+zone.parentElement.style.display = "block";
+
   if (!salle) return;
 
   const participants = Array.from(
