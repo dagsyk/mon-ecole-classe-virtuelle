@@ -482,9 +482,10 @@ footer {
       salle = new LivekitClient.Room();
 
       salle
-        .on(LivekitClient.RoomEvent.TrackSubscribed, recevoirPiste)
-        .on(LivekitClient.RoomEvent.TrackUnsubscribed, retirerPiste);
-
+  .on(LivekitClient.RoomEvent.TrackSubscribed, recevoirPiste)
+  .on(LivekitClient.RoomEvent.TrackUnsubscribed, retirerPiste)
+  .on(LivekitClient.RoomEvent.DataReceived, recevoirDonnees);
+      
       await salle.connect(urlLiveKit, jeton);
 
       statut.textContent = "Vous êtes connecté à la salle de cours.";
@@ -700,6 +701,11 @@ const outilGomme = document.getElementById("outilGomme");
 const couleurCrayon = document.getElementById("couleurCrayon");
 const epaisseurCrayon = document.getElementById("epaisseurCrayon");
 const effacerTableau = document.getElementById("effacerTableau");
+  const outilsTableau = document.getElementById("outilsTableau");
+
+if (roleUtilisateur !== "PROFESSEUR") {
+  outilsTableau.style.display = "none";
+}
 
 let dessinEnCours = false;
 let outilActif = "crayon";
@@ -735,9 +741,10 @@ function positionSouris(e) {
     y: (e.clientY - rectangle.top) *
        (tableauCanvas.height / rectangle.height)
   };
-}
+}function commencerDessin(e) {
 
-function commencerDessin(e) {
+  if (roleUtilisateur !== "PROFESSEUR") return;
+
   dessinEnCours = true;
 
   const position = positionSouris(e);
@@ -746,9 +753,17 @@ function commencerDessin(e) {
   contexteTableau.moveTo(position.x, position.y);
 
   tableauCanvas.setPointerCapture(e.pointerId);
+
+  envoyerDonneesTableau({
+    type: "debut",
+    x: position.x / tableauCanvas.width,
+    y: position.y / tableauCanvas.height
+  });
 }
 
+
 function dessiner(e) {
+
   if (!dessinEnCours) return;
 
   const position = positionSouris(e);
@@ -756,20 +771,113 @@ function dessiner(e) {
   contexteTableau.lineWidth =
     Number(epaisseurCrayon.value);
 
-  if (outilActif === "gomme") {
-    contexteTableau.strokeStyle = "#ffffff";
-  } else {
-    contexteTableau.strokeStyle = couleurCrayon.value;
-  }
+  const couleur =
+    outilActif === "gomme"
+      ? "#ffffff"
+      : couleurCrayon.value;
+
+  contexteTableau.strokeStyle = couleur;
 
   contexteTableau.lineTo(position.x, position.y);
   contexteTableau.stroke();
+
+  envoyerDonneesTableau({
+    type: "trait",
+    x: position.x / tableauCanvas.width,
+    y: position.y / tableauCanvas.height,
+    couleur: couleur,
+    epaisseur: Number(epaisseurCrayon.value)
+  });
 }
 
+
 function terminerDessin() {
+
+  if (!dessinEnCours) return;
+
   dessinEnCours = false;
   contexteTableau.closePath();
+
+  envoyerDonneesTableau({
+    type: "fin"
+  });
 }
+// RECEVOIR LES DESSINS DU PROFESSEUR
+function recevoirDonnees(payload, participant) {
+
+  try {
+
+    const texte = new TextDecoder().decode(payload);
+    const donnees = JSON.parse(texte);
+
+    if (donnees.type === "debut") {
+
+      contexteTableau.beginPath();
+
+      contexteTableau.moveTo(
+        donnees.x * tableauCanvas.width,
+        donnees.y * tableauCanvas.height
+      );
+
+    }
+
+    if (donnees.type === "trait") {
+
+      contexteTableau.strokeStyle = donnees.couleur;
+      contexteTableau.lineWidth = donnees.epaisseur;
+      contexteTableau.lineCap = "round";
+      contexteTableau.lineJoin = "round";
+
+      contexteTableau.lineTo(
+        donnees.x * tableauCanvas.width,
+        donnees.y * tableauCanvas.height
+      );
+
+      contexteTableau.stroke();
+
+    }
+
+    if (donnees.type === "fin") {
+      contexteTableau.closePath();
+    }
+
+    if (donnees.type === "effacer") {
+
+      contexteTableau.clearRect(
+        0, 0,
+        tableauCanvas.width,
+        tableauCanvas.height
+      );
+
+    }
+
+  } catch (erreur) {
+    console.error("Erreur de réception du tableau :", erreur);
+  }
+
+}
+// ENVOYER LES DESSINS DU PROFESSEUR
+async function envoyerDonneesTableau(donnees) {
+
+  if (roleUtilisateur !== "PROFESSEUR") return;
+  if (!salle || !salle.localParticipant) return;
+
+  try {
+
+    const texte = JSON.stringify(donnees);
+    const payload = new TextEncoder().encode(texte);
+
+    await salle.localParticipant.publishData(
+      payload,
+      { reliable: true }
+    );
+
+  } catch (erreur) {
+    console.error("Erreur d'envoi du tableau :", erreur);
+  }
+
+}
+  
 
 tableauCanvas.addEventListener("pointerdown", commencerDessin);
 tableauCanvas.addEventListener("pointermove", dessiner);
@@ -790,11 +898,19 @@ outilGomme.addEventListener("click", function() {
 });
 
 effacerTableau.addEventListener("click", function() {
+
+  if (roleUtilisateur !== "PROFESSEUR") return;
+
   contexteTableau.clearRect(
     0, 0,
     tableauCanvas.width,
     tableauCanvas.height
   );
+
+  envoyerDonneesTableau({
+  type: "effacer"
+});
+
 });
 
 dimensionnerTableau();
