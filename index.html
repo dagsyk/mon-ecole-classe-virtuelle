@@ -458,6 +458,7 @@ footer {
   const jeton = parametres.get("jeton");
   const urlLiveKit = parametres.get("url");
   const nomCours = parametres.get("cours");
+  const roleUtilisateur = parametres.get("role") || "ETUDIANT";
 
   history.replaceState(null, "", window.location.pathname);
 
@@ -596,6 +597,9 @@ const listeOnglets = document.getElementById("listeOnglets");
 const contenuTableau = document.getElementById("contenuTableau");
 const boutonAjouterOnglet = document.getElementById("ajouterOnglet");
 
+  if (roleUtilisateur !== "PROFESSEUR") {
+  boutonAjouterOnglet.style.display = "none";
+}
 const zoneTableauBlanc = document.getElementById("zoneTableauBlanc");
 const zoneSupports = document.getElementById("zoneSupports");
 
