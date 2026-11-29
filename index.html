@@ -533,6 +533,9 @@ function actualiserListeParticipants() {
     salle.remoteParticipants.values()
   );
 
+  console.log("Nombre de participants :", participants.length);
+console.log("Participants détectés :", participants);
+  
   zone.innerHTML = "";
 
   if (participants.length === 0) {
