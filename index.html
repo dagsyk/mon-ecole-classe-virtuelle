@@ -279,6 +279,60 @@ footer {
   }
 }
 
+
+/* OUTILS DU TABLEAU BLANC */
+#zoneTableauBlanc {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  min-height: 450px;
+  background: white;
+  border: 1px solid #cbd5e1;
+  padding: 10px;
+  gap: 10px;
+}
+
+#outilsTableau {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 10px;
+  background: #e2e8f0;
+  border-radius: 8px;
+}
+
+#outilsTableau button {
+  background: #173b67;
+  color: white;
+  border: none;
+  padding: 9px 14px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+#outilsTableau button.actif {
+  background: #16834a;
+}
+
+#outilsTableau input[type="color"] {
+  width: 40px;
+  height: 35px;
+  cursor: pointer;
+}
+
+#tableauCanvas {
+  display: block;
+  width: 100%;
+  height: 430px;
+  background: white;
+  border: 1px solid #cbd5e1;
+  border-radius: 5px;
+  touch-action: none;
+  cursor: crosshair;
+}
+
   
 </style>
 
@@ -334,10 +388,32 @@ footer {
         </div>
 
         <div id="contenuTableau">
-          <div id="zoneTableauBlanc">
-            <h2>Tableau blanc</h2>
-            <p>Votre espace de travail apparaîtra ici.</p>
-          </div>
+          
+<div id="zoneTableauBlanc">
+
+  <div id="outilsTableau">
+    <button id="outilCrayon" type="button">Crayon</button>
+    <button id="outilGomme" type="button">Gomme</button>
+
+    <label for="couleurCrayon">Couleur :</label>
+    <input type="color" id="couleurCrayon" value="#000000">
+
+    <label for="epaisseurCrayon">Épaisseur :</label>
+    <input type="range" id="epaisseurCrayon"
+           min="1" max="20" value="3">
+
+    <button id="effacerTableau" type="button">
+      Effacer
+    </button>
+  </div>
+
+  <canvas id="tableauCanvas"></canvas>
+
+</div>
+          <div id="zoneSupports" style="display:none; min-height:450px; background:white; padding:15px;">
+  <p>Sélectionnez un support de cours.</p>
+</div>
+
         </div>
 
       </section>
@@ -513,45 +589,63 @@ document.getElementById("btnQuitter").addEventListener("click", async function()
 });
   
 // ======================================
-// GESTION DES ONGLETS DU TABLEAU BLANC
+// GESTION DU TABLEAU BLANC ET DES SUPPORTS
 // ======================================
 
 const listeOnglets = document.getElementById("listeOnglets");
 const contenuTableau = document.getElementById("contenuTableau");
 const boutonAjouterOnglet = document.getElementById("ajouterOnglet");
 
-let numeroOnglet = 1;
-let ongletActif = 0;
+const zoneTableauBlanc = document.getElementById("zoneTableauBlanc");
+const zoneSupports = document.getElementById("zoneSupports");
 
-let onglets = [
-  {
-    nom: "Tableau 1",
-    contenu: contenuTableau.innerHTML
-  }
-];
+let numeroSupport = 0;
+let ongletActif = "tableau";
+
+let supports = [];
 
 function afficherOnglets() {
 
   listeOnglets.innerHTML = "";
 
-  onglets.forEach(function(onglet, index) {
+  // Onglet permanent du tableau blanc
+  const boutonTableau = document.createElement("button");
+
+  boutonTableau.type = "button";
+  boutonTableau.textContent = "Tableau blanc";
+  boutonTableau.className =
+    ongletActif === "tableau" ? "onglet actif" : "onglet";
+
+  boutonTableau.addEventListener("click", function() {
+    ongletActif = "tableau";
+
+    zoneTableauBlanc.style.display = "flex";
+    zoneSupports.style.display = "none";
+    dimensionnerTableau();
+
+    afficherOnglets();
+  });
+
+  listeOnglets.appendChild(boutonTableau);
+
+  // Onglets des supports
+  supports.forEach(function(support) {
 
     const bouton = document.createElement("button");
 
     bouton.type = "button";
-    bouton.textContent = onglet.nom;
+    bouton.textContent = support.nom;
     bouton.className =
-      index === ongletActif ? "onglet actif" : "onglet";
+      ongletActif === support.id ? "onglet actif" : "onglet";
 
     bouton.addEventListener("click", function() {
 
-      onglets[ongletActif].contenu =
-        contenuTableau.innerHTML;
+      ongletActif = support.id;
 
-      ongletActif = index;
+      zoneTableauBlanc.style.display = "none";
+      zoneSupports.style.display = "block";
 
-      contenuTableau.innerHTML =
-        onglets[ongletActif].contenu;
+      zoneSupports.innerHTML = "<h3>" + support.nom + "</h3><p>Ce support pourra être ajouté ici.</p>";
 
       afficherOnglets();
 
@@ -563,32 +657,145 @@ function afficherOnglets() {
 
 }
 
+// Ajouter un nouvel onglet de support
 boutonAjouterOnglet.addEventListener("click", function() {
 
-  onglets[ongletActif].contenu =
-    contenuTableau.innerHTML;
+  numeroSupport++;
 
-  numeroOnglet++;
+  const nouveauSupport = {
+    id: "support" + numeroSupport,
+    nom: "Support " + numeroSupport
+  };
 
-  onglets.push({
-    nom: "Tableau " + numeroOnglet,
-    contenu:
-      '<div id="zoneTableauBlanc">' +
-      '<h2>Tableau ' + numeroOnglet + '</h2>' +
-      '<p>Nouvel espace de travail</p>' +
-      '</div>'
-  });
+  supports.push(nouveauSupport);
 
-  ongletActif = onglets.length - 1;
+  ongletActif = nouveauSupport.id;
 
-  contenuTableau.innerHTML =
-    onglets[ongletActif].contenu;
+  zoneTableauBlanc.style.display = "none";
+  zoneSupports.style.display = "block";
+
+  zoneSupports.innerHTML =
+    "<h3>" + nouveauSupport.nom + "</h3>" +
+    "<p>Emplacement réservé pour le document du cours.</p>";
 
   afficherOnglets();
 
 });
 
 afficherOnglets();
+
+// ======================================
+// OUTILS DU TABLEAU BLANC
+// ======================================
+
+const tableauCanvas = document.getElementById("tableauCanvas");
+const contexteTableau = tableauCanvas.getContext("2d");
+
+const outilCrayon = document.getElementById("outilCrayon");
+const outilGomme = document.getElementById("outilGomme");
+const couleurCrayon = document.getElementById("couleurCrayon");
+const epaisseurCrayon = document.getElementById("epaisseurCrayon");
+const effacerTableau = document.getElementById("effacerTableau");
+
+let dessinEnCours = false;
+let outilActif = "crayon";
+
+function dimensionnerTableau() {
+  const ancienneImage = tableauCanvas.toDataURL();
+
+  const largeur = tableauCanvas.clientWidth;
+  const hauteur = 430;
+
+  tableauCanvas.width = largeur;
+  tableauCanvas.height = hauteur;
+
+  const image = new Image();
+
+  image.onload = function() {
+    contexteTableau.drawImage(image, 0, 0);
+  };
+
+  image.src = ancienneImage;
+
+  contexteTableau.lineCap = "round";
+  contexteTableau.lineJoin = "round";
+}
+
+function positionSouris(e) {
+  const rectangle = tableauCanvas.getBoundingClientRect();
+
+  return {
+    x: (e.clientX - rectangle.left) *
+       (tableauCanvas.width / rectangle.width),
+
+    y: (e.clientY - rectangle.top) *
+       (tableauCanvas.height / rectangle.height)
+  };
+}
+
+function commencerDessin(e) {
+  dessinEnCours = true;
+
+  const position = positionSouris(e);
+
+  contexteTableau.beginPath();
+  contexteTableau.moveTo(position.x, position.y);
+
+  tableauCanvas.setPointerCapture(e.pointerId);
+}
+
+function dessiner(e) {
+  if (!dessinEnCours) return;
+
+  const position = positionSouris(e);
+
+  contexteTableau.lineWidth =
+    Number(epaisseurCrayon.value);
+
+  if (outilActif === "gomme") {
+    contexteTableau.strokeStyle = "#ffffff";
+  } else {
+    contexteTableau.strokeStyle = couleurCrayon.value;
+  }
+
+  contexteTableau.lineTo(position.x, position.y);
+  contexteTableau.stroke();
+}
+
+function terminerDessin() {
+  dessinEnCours = false;
+  contexteTableau.closePath();
+}
+
+tableauCanvas.addEventListener("pointerdown", commencerDessin);
+tableauCanvas.addEventListener("pointermove", dessiner);
+tableauCanvas.addEventListener("pointerup", terminerDessin);
+tableauCanvas.addEventListener("pointercancel", terminerDessin);
+tableauCanvas.addEventListener("pointerleave", terminerDessin);
+
+outilCrayon.addEventListener("click", function() {
+  outilActif = "crayon";
+  outilCrayon.classList.add("actif");
+  outilGomme.classList.remove("actif");
+});
+
+outilGomme.addEventListener("click", function() {
+  outilActif = "gomme";
+  outilGomme.classList.add("actif");
+  outilCrayon.classList.remove("actif");
+});
+
+effacerTableau.addEventListener("click", function() {
+  contexteTableau.clearRect(
+    0, 0,
+    tableauCanvas.width,
+    tableauCanvas.height
+  );
+});
+
+dimensionnerTableau();
+
+window.addEventListener("resize", dimensionnerTableau);
 
   
   connecterSalle();
