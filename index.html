@@ -571,11 +571,16 @@ async function afficherPageSupport(numeroPage) {
   informations.textContent =
     "Page " + numeroPage + " / " + documentPDF.numPages;
 }
-
 async function importerSupportPDF(fichier) {
 
-  if (!fichier) return;
+  // Seul le professeur peut importer un document
+  if (roleUtilisateur !== "PROFESSEUR") {
+    alert("Seul le professeur peut importer un support de cours.");
+    return;
+  }
 
+  if (!fichier) return;
+  
   if (ongletActif === "tableau") {
     alert("Veuillez sélectionner un onglet de support.");
     return;
@@ -641,6 +646,8 @@ document.getElementById("fichierSupportPDF").addEventListener("change", async fu
 // Page précédente
 document.getElementById("btnPagePrecedente").addEventListener("click", function() {
 
+    if (roleUtilisateur !== "PROFESSEUR") return;
+
   const support = documentsSupports[ongletActif];
 
   if (support && support.page > 1) {
@@ -662,6 +669,7 @@ document.getElementById("btnPageSuivante").addEventListener("click", function() 
 
 // Fermer le support
 document.getElementById("btnFermerSupport").addEventListener("click", function() {
+    if (roleUtilisateur !== "PROFESSEUR") return;
 
   if (ongletActif === "tableau") return;
 
@@ -937,6 +945,12 @@ const boutonAjouterOnglet = document.getElementById("ajouterOnglet");
 }
 const zoneTableauBlanc = document.getElementById("zoneTableauBlanc");
 const zoneSupports = document.getElementById("zoneSupports");
+  // Les commandes PDF sont réservées au professeur
+const commandesSupport = document.getElementById("commandesSupport");
+
+if (roleUtilisateur !== "PROFESSEUR") {
+  commandesSupport.style.display = "none";
+}
 
 let numeroSupport = 0;
 let ongletActif = "tableau";
@@ -1086,9 +1100,11 @@ if (supports.length === 0) {
   });
 
 }
-
 // Ajouter un nouvel onglet de support
 boutonAjouterOnglet.addEventListener("click", function() {
+
+  // Réserver cette action au professeur
+  if (roleUtilisateur !== "PROFESSEUR") return;
 
   if (supports.length >= 2) {
   alert("Vous ne pouvez pas avoir plus de deux supports simultanément. Retirez d'abord un document.");
