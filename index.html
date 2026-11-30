@@ -625,6 +625,9 @@ if (messageVide) {
     // Envoyer le PDF aux étudiants connectés
 if (salle && salle.state === "connected") {
 
+  console.log("ÉTAT DE LA SALLE :", salle ? salle.state : "salle absente");
+console.log("DÉBUT DE L'ENVOI PDF :", fichier.name);
+
   try {
 
     const fichierAvecIdentifiant = new File(
@@ -633,6 +636,7 @@ if (salle && salle.state === "connected") {
       { type: "application/pdf" }
     );
 
+    console.log("APPEL DE sendFile :", ongletActif);
     await salle.localParticipant.sendFile(
       fichierAvecIdentifiant,
       { topic: "pdf-support" }
