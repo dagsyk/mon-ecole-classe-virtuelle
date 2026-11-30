@@ -907,6 +907,13 @@ function afficherOnglets() {
   boutonTableau.addEventListener("click", function() {
     ongletActif = "tableau";
 
+    if (roleUtilisateur === "PROFESSEUR") {
+  envoyerDonneesTableau({
+    type: "selection_onglet",
+    ongletActif: "tableau"
+  });
+}
+
     zoneTableauBlanc.style.display = "flex";
     zoneSupports.style.display = "none";
     dimensionnerTableau();
@@ -929,6 +936,12 @@ function afficherOnglets() {
     bouton.addEventListener("click", function() {
 
       ongletActif = support.id;
+
+      envoyerDonneesTableau({
+  type: "selection_onglet",
+  ongletActif: ongletActif
+});
+  
 
       zoneTableauBlanc.style.display = "none";
       zoneSupports.style.display = "block";
@@ -959,7 +972,13 @@ boutonAjouterOnglet.addEventListener("click", function() {
   supports.push(nouveauSupport);
 
   ongletActif = nouveauSupport.id;
+  envoyerDonneesTableau({
+  type: "ajouter_onglet",
+  support: nouveauSupport,
+  ongletActif: ongletActif
+});
 
+  
   zoneTableauBlanc.style.display = "none";
   zoneSupports.style.display = "block";
 
@@ -1093,6 +1112,46 @@ function recevoirDonnees(payload, participant) {
     const texte = new TextDecoder().decode(payload);
     const donnees = JSON.parse(texte);
 
+    if (donnees.type === "ajouter_onglet") {
+
+  const existe = supports.some(function(s) {
+    return s.id === donnees.support.id;
+  });
+
+  if (!existe) {
+    supports.push(donnees.support);
+  }
+
+  numeroSupport = Math.max(numeroSupport, supports.length);
+
+  ongletActif = donnees.ongletActif;
+
+  zoneTableauBlanc.style.display = "none";
+  zoneSupports.style.display = "block";
+
+  afficherOnglets();
+}
+
+if (donnees.type === "selection_onglet") {
+
+  ongletActif = donnees.ongletActif;
+
+  if (ongletActif === "tableau") {
+
+    zoneTableauBlanc.style.display = "flex";
+    zoneSupports.style.display = "none";
+    dimensionnerTableau();
+
+  } else {
+
+    zoneTableauBlanc.style.display = "none";
+    zoneSupports.style.display = "block";
+
+  }
+
+  afficherOnglets();
+}
+    
     if (donnees.type === "debut") {
 
       contexteTableau.beginPath();
