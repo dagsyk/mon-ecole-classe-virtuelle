@@ -783,7 +783,19 @@ if (roleUtilisateur !== "PROFESSEUR") {
 
       const vraiNom = nomFichier.substring(separateur + 2);
 
-      const octets = await reader.readAll();
+const morceaux = await reader.readAll();
+
+const tailleTotale = morceaux.reduce(
+  (total, morceau) => total + morceau.length, 0
+);
+
+const octets = new Uint8Array(tailleTotale);
+let position = 0;
+
+morceaux.forEach(function(morceau) {
+  octets.set(morceau, position);
+  position += morceau.length;
+});
 
       const nouveauDocument = await pdfjsLib.getDocument({
         data: octets
