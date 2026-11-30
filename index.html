@@ -517,7 +517,6 @@ let tacheRenduSupport = null;
 
 
   history.replaceState(null, "", window.location.pathname);
-  
 async function afficherPageSupport(numeroPage) {
 
   if (!documentSupport) return;
@@ -529,14 +528,6 @@ async function afficherPageSupport(numeroPage) {
 
   pageSupportActuelle = numeroPage;
 
-const supportActuel = supports.find(
-  support => support.id === ongletActif
-);
-
-if (supportActuel) {
-  supportActuel.page = numeroPage;
-}
-  
   const page = await documentSupport.getPage(numeroPage);
 
   const echelle = Math.min(
@@ -565,12 +556,6 @@ if (supportActuel) {
 
   informations.textContent =
     "Page " + numeroPage + " / " + documentSupport.numPages;
-  if (roleUtilisateur === "PROFESSEUR") {
-  envoyerDonneesTableau({
-    type: "page_support",
-    numeroPage: numeroPage
-  });
-}
 }
 
 async function importerSupportPDF(fichier) {
@@ -591,15 +576,6 @@ async function importerSupportPDF(fichier) {
     documentSupport = await pdfjsLib.getDocument({
       data: tableauOctets
     }).promise;
-
-    const supportActuel = supports.find(
-  support => support.id === ongletActif
-);
-
-if (supportActuel) {
-  supportActuel.document = documentSupport;
-  supportActuel.page = 1;
-}
 
     pageSupportActuelle = 1;
 
@@ -904,10 +880,9 @@ document.getElementById("btnQuitter").addEventListener("click", async function()
 const listeOnglets = document.getElementById("listeOnglets");
 const contenuTableau = document.getElementById("contenuTableau");
 const boutonAjouterOnglet = document.getElementById("ajouterOnglet");
-  const commandesSupport = document.getElementById("commandesSupport");
-if (roleUtilisateur !== "PROFESSEUR") {
+
+  if (roleUtilisateur !== "PROFESSEUR") {
   boutonAjouterOnglet.style.display = "none";
-  commandesSupport.style.display = "none";
 }
 const zoneTableauBlanc = document.getElementById("zoneTableauBlanc");
 const zoneSupports = document.getElementById("zoneSupports");
@@ -967,29 +942,14 @@ function afficherOnglets() {
   ongletActif: ongletActif
 });
   
-zoneTableauBlanc.style.display = "none";
-zoneSupports.style.display = "block";
 
-documentSupport = support.document || null;
-pageSupportActuelle = support.page || 1;
+      zoneTableauBlanc.style.display = "none";
+      zoneSupports.style.display = "block";
 
-if (documentSupport) {
-  document.getElementById("messageSupportVide").style.display = "none";
-  afficherPageSupport(pageSupportActuelle);
-} else {
-  document.getElementById("conteneurDocumentSupport").innerHTML = `
-    <div id="messageSupportVide" style="text-align:center; color:#777; padding:30px;">
-      <div style="font-size:50px;">📄</div>
-      <p>Le support de cours apparaîtra ici.</p>
-      <p>Le professeur peut importer un document PDF.</p>
-    </div>
-  `;
+     document.getElementById("informationsSupport").textContent =
+  support.nom + " — Aucun document sélectionné.";
 
-  document.getElementById("informationsSupport").textContent =
-    support.nom + " — Aucun document sélectionné.";
-}
-
-afficherOnglets();
+      afficherOnglets();
 
     });
 
@@ -1003,12 +963,11 @@ afficherOnglets();
 boutonAjouterOnglet.addEventListener("click", function() {
 
   numeroSupport++;
-const nouveauSupport = {
-  id: "support" + numeroSupport,
-  nom: "Support " + numeroSupport,
-  document: null,
-  page: 1
-};
+
+  const nouveauSupport = {
+    id: "support" + numeroSupport,
+    nom: "Support " + numeroSupport
+  };
 
   supports.push(nouveauSupport);
 
@@ -1169,17 +1128,6 @@ function recevoirDonnees(payload, participant) {
 
   zoneTableauBlanc.style.display = "none";
   zoneSupports.style.display = "block";
-      // Réinitialiser le lecteur pour le nouvel onglet.
-documentSupport = null;
-pageSupportActuelle = 1;
-
-document.getElementById("conteneurDocumentSupport").innerHTML = `
-  <div id="messageSupportVide" style="text-align:center; color:#777; padding:30px;">
-    <div style="font-size:50px;">📄</div>
-    <p>Le support de cours apparaîtra ici.</p>
-    <p>Le professeur peut importer un document PDF.</p>
-  </div>
-`;
 
   afficherOnglets();
 }
@@ -1202,14 +1150,6 @@ if (donnees.type === "selection_onglet") {
   }
 
   afficherOnglets();
-}
-
-if (donnees.type === "page_support") {
-
-  if (roleUtilisateur === "ETUDIANT" && documentSupport) {
-    afficherPageSupport(donnees.numeroPage);
-  }
-
 }
     
     if (donnees.type === "debut") {
@@ -1324,4 +1264,3 @@ window.addEventListener("resize", dimensionnerTableau);
 </script>
 </body>
 </html>
-
