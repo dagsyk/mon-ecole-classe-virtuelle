@@ -584,6 +584,15 @@ async function importerSupportPDF(fichier) {
       data: tableauOctets
     }).promise;
 
+    const supportActuel = supports.find(
+  support => support.id === ongletActif
+);
+
+if (supportActuel) {
+  supportActuel.document = documentSupport;
+  supportActuel.page = 1;
+}
+
     pageSupportActuelle = 1;
 
     document.getElementById("messageSupportVide").style.display = "none";
@@ -971,11 +980,12 @@ function afficherOnglets() {
 boutonAjouterOnglet.addEventListener("click", function() {
 
   numeroSupport++;
-
-  const nouveauSupport = {
-    id: "support" + numeroSupport,
-    nom: "Support " + numeroSupport
-  };
+const nouveauSupport = {
+  id: "support" + numeroSupport,
+  nom: "Support " + numeroSupport,
+  document: null,
+  page: 1
+};
 
   supports.push(nouveauSupport);
 
