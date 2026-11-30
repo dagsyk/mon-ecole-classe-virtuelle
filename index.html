@@ -947,6 +947,8 @@ const zoneTableauBlanc = document.getElementById("zoneTableauBlanc");
 const zoneSupports = document.getElementById("zoneSupports");
   // Les commandes PDF sont réservées au professeur
 const commandesSupport = document.getElementById("commandesSupport");
+  console.log("Rôle détecté :", roleUtilisateur);
+console.log("Commandes PDF :", commandesSupport);
 
 if (roleUtilisateur !== "PROFESSEUR") {
   commandesSupport.style.display = "none";
