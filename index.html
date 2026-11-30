@@ -622,6 +622,35 @@ if (messageVide) {
     document.getElementById("informationsSupport").textContent =
       fichier.name + " — Page 1 / " + nouveauDocument.numPages;
 
+    // Envoyer le PDF aux étudiants connectés
+if (salle && salle.state === "connected") {
+
+  try {
+
+    const fichierAvecIdentifiant = new File(
+      [tableauOctets],
+      ongletActif + "__" + fichier.name,
+      { type: "application/pdf" }
+    );
+
+    await salle.localParticipant.sendFile(
+      fichierAvecIdentifiant,
+      { topic: "pdf-support" }
+    );
+
+    console.log("PDF envoyé aux étudiants :", fichier.name);
+
+  } catch (erreurEnvoi) {
+
+    console.error("Erreur d'envoi du PDF :", erreurEnvoi);
+
+    alert("Le PDF est ouvert chez vous, mais son envoi aux étudiants a échoué.");
+
+  }
+
+}
+
+    
   } catch (erreur) {
 
     console.error("Erreur de lecture du PDF :", erreur);
@@ -725,6 +754,74 @@ console.log("Réception PDF :", typeof salle.registerByteStreamHandler);
   .on(LivekitClient.RoomEvent.TrackSubscribed, recevoirPiste)
   .on(LivekitClient.RoomEvent.TrackUnsubscribed, retirerPiste)
   .on(LivekitClient.RoomEvent.DataReceived, recevoirDonnees);
+
+      // Réception des supports PDF envoyés par le professeur
+if (roleUtilisateur !== "PROFESSEUR") {
+
+  salle.registerByteStreamHandler("pdf-support", async function(reader, participantInfo) {
+
+    try {
+
+      const info = reader.info;
+      const nomFichier = info.name;
+
+      console.log("Réception du PDF :", nomFichier);
+      console.log("Envoyé par :", participantInfo.identity);
+
+      const separateur = nomFichier.indexOf("__");
+
+      if (separateur === -1) {
+        console.error("Identifiant du support introuvable.");
+        return;
+      }
+
+      const supportId = nomFichier.substring(0, separateur);
+
+      const vraiNom = nomFichier.substring(separateur + 2);
+
+      const octets = await reader.readAll();
+
+      const nouveauDocument = await pdfjsLib.getDocument({
+        data: octets
+      }).promise;
+
+      if (documentsSupports[supportId] &&
+          documentsSupports[supportId].document) {
+        documentsSupports[supportId].document.destroy();
+      }
+
+      documentsSupports[supportId] = {
+        document: nouveauDocument,
+        page: 1,
+        nom: vraiNom,
+        octets: octets
+      };
+
+      if (ongletActif === supportId) {
+
+        const messageVide = document.getElementById("messageSupportVide");
+
+        if (messageVide) {
+          messageVide.style.display = "none";
+        }
+
+        await afficherPageSupport(1);
+
+        document.getElementById("informationsSupport").textContent =
+          vraiNom + " — Page 1 / " + nouveauDocument.numPages;
+      }
+
+      console.log("PDF reçu et chargé :", vraiNom);
+
+    } catch (erreur) {
+
+      console.error("Erreur de réception du PDF :", erreur);
+
+    }
+
+  });
+
+}
       
       await salle.connect(urlLiveKit, jeton);
 
