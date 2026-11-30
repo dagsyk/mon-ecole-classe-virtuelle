@@ -336,6 +336,13 @@ footer {
   
 </style>
 
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+
+<script>
+  pdfjsLib.GlobalWorkerOptions.workerSrc =
+    "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+</script>
+  
 </head>
 
 <body>
@@ -411,9 +418,50 @@ footer {
 
 </div>
           <div id="zoneSupports" style="display:none; min-height:450px; background:white; padding:15px;">
-  <p>Sélectionnez un support de cours.</p>
-</div>
 
+  <div id="barreSupports" style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; margin-bottom:15px;">
+
+    <h3 style="margin:0; color:#174477;">📚 Support de cours</h3>
+
+    <div id="commandesSupport" style="display:flex; gap:8px; flex-wrap:wrap;">
+
+      <label for="fichierSupportPDF" style="background:#174477; color:white; padding:10px 15px; border-radius:6px; cursor:pointer;">
+        📂 Importer un PDF
+      </label>
+
+      <input type="file" id="fichierSupportPDF" accept="application/pdf" style="display:none;">
+
+      <button type="button" id="btnPagePrecedente" style="padding:8px 12px;">
+        ◀ Précédent
+      </button>
+
+      <button type="button" id="btnPageSuivante" style="padding:8px 12px;">
+        Suivant ▶
+      </button>
+
+      <button type="button" id="btnFermerSupport" style="padding:8px 12px; background:#dc3545; color:white; border:none; border-radius:5px;">
+        ✖ Fermer
+      </button>
+
+    </div>
+
+  </div>
+
+  <div id="informationsSupport" style="text-align:center; padding:10px; color:#555;">
+    Aucun support de cours sélectionné.
+  </div>
+
+  <div id="conteneurDocumentSupport" style="width:100%; min-height:500px; background:#f1f3f5; border:1px solid #ddd; border-radius:8px; overflow:hidden; display:flex; align-items:center; justify-content:center;">
+
+    <div id="messageSupportVide" style="text-align:center; color:#777; padding:30px;">
+      <div style="font-size:50px;">📄</div>
+      <p>Le support de cours apparaîtra ici.</p>
+      <p>Le professeur peut importer un document PDF.</p>
+    </div>
+
+  </div>
+
+</div>
         </div>
 
       </section>
@@ -451,6 +499,12 @@ footer {
 <script>
   let salle = null;
 
+  // Gestion des supports de cours PDF
+let documentSupport = null;
+let pageSupportActuelle = 1;
+let renduSupportEnCours = false;
+let tacheRenduSupport = null;
+
   const parametres = new URLSearchParams(
     window.location.hash.substring(1)
   );
@@ -461,8 +515,134 @@ footer {
   const roleUtilisateur = parametres.get("role") || "ETUDIANT";
   const nomUtilisateur = parametres.get("nom") || "";
 
-  history.replaceState(null, "", window.location.pathname);
 
+  history.replaceState(null, "", window.location.pathname);
+async function afficherPageSupport(numeroPage) {
+
+  if (!documentSupport) return;
+
+  const conteneur = document.getElementById("conteneurDocumentSupport");
+  const informations = document.getElementById("informationsSupport");
+
+  if (numeroPage < 1 || numeroPage > documentSupport.numPages) return;
+
+  pageSupportActuelle = numeroPage;
+
+  const page = await documentSupport.getPage(numeroPage);
+
+  const echelle = Math.min(
+    conteneur.clientWidth / page.getViewport({ scale: 1 }).width,
+    1.5
+  );
+
+  const viewport = page.getViewport({ scale: echelle });
+
+  const canvas = document.createElement("canvas");
+  const contexte = canvas.getContext("2d");
+
+  canvas.width = viewport.width;
+  canvas.height = viewport.height;
+
+  canvas.style.maxWidth = "100%";
+  canvas.style.height = "auto";
+
+  conteneur.innerHTML = "";
+  conteneur.appendChild(canvas);
+
+  await page.render({
+    canvasContext: contexte,
+    viewport: viewport
+  }).promise;
+
+  informations.textContent =
+    "Page " + numeroPage + " / " + documentSupport.numPages;
+}
+
+async function importerSupportPDF(fichier) {
+
+  if (!fichier) return;
+
+  if (fichier.type !== "application/pdf") {
+    alert("Veuillez sélectionner un fichier PDF.");
+    return;
+  }
+
+  try {
+
+    const tableauOctets = new Uint8Array(
+      await fichier.arrayBuffer()
+    );
+
+    documentSupport = await pdfjsLib.getDocument({
+      data: tableauOctets
+    }).promise;
+
+    pageSupportActuelle = 1;
+
+    document.getElementById("messageSupportVide").style.display = "none";
+
+    await afficherPageSupport(1);
+
+    document.getElementById("informationsSupport").textContent =
+      fichier.name + " — Page 1 / " + documentSupport.numPages;
+
+  } catch (erreur) {
+
+    console.error("Erreur de lecture du PDF :", erreur);
+
+    alert("Impossible d'ouvrir ce document PDF.");
+
+  }
+}
+
+  // Sélectionner et importer un PDF
+document.getElementById("fichierSupportPDF").addEventListener("change", async function() {
+
+  const fichier = this.files[0];
+
+  await importerSupportPDF(fichier);
+
+  this.value = "";
+
+});
+
+// Page précédente
+document.getElementById("btnPagePrecedente").addEventListener("click", function() {
+
+  if (documentSupport && pageSupportActuelle > 1) {
+    afficherPageSupport(pageSupportActuelle - 1);
+  }
+
+});
+
+// Page suivante
+document.getElementById("btnPageSuivante").addEventListener("click", function() {
+
+  if (documentSupport && pageSupportActuelle < documentSupport.numPages) {
+    afficherPageSupport(pageSupportActuelle + 1);
+  }
+
+});
+
+// Fermer le support
+document.getElementById("btnFermerSupport").addEventListener("click", function() {
+
+  documentSupport = null;
+  pageSupportActuelle = 1;
+
+  document.getElementById("conteneurDocumentSupport").innerHTML = `
+    <div id="messageSupportVide" style="text-align:center; color:#777; padding:30px;">
+      <div style="font-size:50px;">📄</div>
+      <p>Le support de cours apparaîtra ici.</p>
+      <p>Le professeur peut importer un document PDF.</p>
+    </div>
+  `;
+
+  document.getElementById("informationsSupport").textContent =
+    "Aucun support de cours sélectionné.";
+
+});
+  
   async function connecterSalle() {
     const statut = document.getElementById("statut");
 
@@ -753,7 +933,8 @@ function afficherOnglets() {
       zoneTableauBlanc.style.display = "none";
       zoneSupports.style.display = "block";
 
-      zoneSupports.innerHTML = "<h3>" + support.nom + "</h3><p>Ce support pourra être ajouté ici.</p>";
+     document.getElementById("informationsSupport").textContent =
+  support.nom + " — Aucun document sélectionné.";
 
       afficherOnglets();
 
@@ -782,9 +963,8 @@ boutonAjouterOnglet.addEventListener("click", function() {
   zoneTableauBlanc.style.display = "none";
   zoneSupports.style.display = "block";
 
-  zoneSupports.innerHTML =
-    "<h3>" + nouveauSupport.nom + "</h3>" +
-    "<p>Emplacement réservé pour le document du cours.</p>";
+ document.getElementById("informationsSupport").textContent =
+  nouveauSupport.nom + " — Aucun document sélectionné.";
 
   afficherOnglets();
 
