@@ -517,6 +517,7 @@ let tacheRenduSupport = null;
 
 
   history.replaceState(null, "", window.location.pathname);
+  
 async function afficherPageSupport(numeroPage) {
 
   if (!documentSupport) return;
@@ -556,6 +557,12 @@ async function afficherPageSupport(numeroPage) {
 
   informations.textContent =
     "Page " + numeroPage + " / " + documentSupport.numPages;
+  if (roleUtilisateur === "PROFESSEUR") {
+  envoyerDonneesTableau({
+    type: "page_support",
+    numeroPage: numeroPage
+  });
+}
 }
 
 async function importerSupportPDF(fichier) {
@@ -880,9 +887,10 @@ document.getElementById("btnQuitter").addEventListener("click", async function()
 const listeOnglets = document.getElementById("listeOnglets");
 const contenuTableau = document.getElementById("contenuTableau");
 const boutonAjouterOnglet = document.getElementById("ajouterOnglet");
-
-  if (roleUtilisateur !== "PROFESSEUR") {
+  const commandesSupport = document.getElementById("commandesSupport");
+if (roleUtilisateur !== "PROFESSEUR") {
   boutonAjouterOnglet.style.display = "none";
+  commandesSupport.style.display = "none";
 }
 const zoneTableauBlanc = document.getElementById("zoneTableauBlanc");
 const zoneSupports = document.getElementById("zoneSupports");
@@ -1150,6 +1158,14 @@ if (donnees.type === "selection_onglet") {
   }
 
   afficherOnglets();
+}
+
+if (donnees.type === "page_support") {
+
+  if (roleUtilisateur === "ETUDIANT" && documentSupport) {
+    afficherPageSupport(donnees.numeroPage);
+  }
+
 }
     
     if (donnees.type === "debut") {
