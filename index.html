@@ -937,10 +937,12 @@ function afficherOnglets() {
 
       ongletActif = support.id;
 
-      envoyerDonneesTableau({
-  type: "selection_onglet",
-  ongletActif: ongletActif
-});
+if (roleUtilisateur === "PROFESSEUR") {
+  envoyerDonneesTableau({
+    type: "selection_onglet",
+    ongletActif: ongletActif
+  });
+}
   
 
       zoneTableauBlanc.style.display = "none";
