@@ -505,6 +505,9 @@ let pageSupportActuelle = 1;
 let renduSupportEnCours = false;
 let tacheRenduSupport = null;
 
+  // Stockage indépendant des documents de chaque onglet
+const documentsSupports = {};
+
   const parametres = new URLSearchParams(
     window.location.hash.substring(1)
   );
@@ -517,18 +520,29 @@ let tacheRenduSupport = null;
 
 
   history.replaceState(null, "", window.location.pathname);
+
 async function afficherPageSupport(numeroPage) {
 
-  if (!documentSupport) return;
+  const donneesSupport = documentsSupports[ongletActif];
+
+  const documentPDF = donneesSupport
+    ? donneesSupport.document
+    : documentSupport;
+
+  if (!documentPDF) return;
 
   const conteneur = document.getElementById("conteneurDocumentSupport");
   const informations = document.getElementById("informationsSupport");
 
-  if (numeroPage < 1 || numeroPage > documentSupport.numPages) return;
+  if (numeroPage < 1 || numeroPage > documentPDF.numPages) return;
 
   pageSupportActuelle = numeroPage;
 
-  const page = await documentSupport.getPage(numeroPage);
+  if (donneesSupport) {
+    donneesSupport.page = numeroPage;
+  }
+
+  const page = await documentPDF.getPage(numeroPage);
 
   const echelle = Math.min(
     conteneur.clientWidth / page.getViewport({ scale: 1 }).width,
@@ -555,12 +569,17 @@ async function afficherPageSupport(numeroPage) {
   }).promise;
 
   informations.textContent =
-    "Page " + numeroPage + " / " + documentSupport.numPages;
+    "Page " + numeroPage + " / " + documentPDF.numPages;
 }
 
 async function importerSupportPDF(fichier) {
 
   if (!fichier) return;
+
+  if (ongletActif === "tableau") {
+    alert("Veuillez sélectionner un onglet de support.");
+    return;
+  }
 
   if (fichier.type !== "application/pdf") {
     alert("Veuillez sélectionner un fichier PDF.");
@@ -573,10 +592,18 @@ async function importerSupportPDF(fichier) {
       await fichier.arrayBuffer()
     );
 
-    documentSupport = await pdfjsLib.getDocument({
+    const nouveauDocument = await pdfjsLib.getDocument({
       data: tableauOctets
     }).promise;
 
+    documentsSupports[ongletActif] = {
+      document: nouveauDocument,
+      page: 1,
+      nom: fichier.name,
+      octets: tableauOctets
+    };
+
+    documentSupport = nouveauDocument;
     pageSupportActuelle = 1;
 
     document.getElementById("messageSupportVide").style.display = "none";
@@ -584,7 +611,7 @@ async function importerSupportPDF(fichier) {
     await afficherPageSupport(1);
 
     document.getElementById("informationsSupport").textContent =
-      fichier.name + " — Page 1 / " + documentSupport.numPages;
+      fichier.name + " — Page 1 / " + nouveauDocument.numPages;
 
   } catch (erreur) {
 
@@ -595,54 +622,6 @@ async function importerSupportPDF(fichier) {
   }
 }
 
-  // Sélectionner et importer un PDF
-document.getElementById("fichierSupportPDF").addEventListener("change", async function() {
-
-  const fichier = this.files[0];
-
-  await importerSupportPDF(fichier);
-
-  this.value = "";
-
-});
-
-// Page précédente
-document.getElementById("btnPagePrecedente").addEventListener("click", function() {
-
-  if (documentSupport && pageSupportActuelle > 1) {
-    afficherPageSupport(pageSupportActuelle - 1);
-  }
-
-});
-
-// Page suivante
-document.getElementById("btnPageSuivante").addEventListener("click", function() {
-
-  if (documentSupport && pageSupportActuelle < documentSupport.numPages) {
-    afficherPageSupport(pageSupportActuelle + 1);
-  }
-
-});
-
-// Fermer le support
-document.getElementById("btnFermerSupport").addEventListener("click", function() {
-
-  documentSupport = null;
-  pageSupportActuelle = 1;
-
-  document.getElementById("conteneurDocumentSupport").innerHTML = `
-    <div id="messageSupportVide" style="text-align:center; color:#777; padding:30px;">
-      <div style="font-size:50px;">📄</div>
-      <p>Le support de cours apparaîtra ici.</p>
-      <p>Le professeur peut importer un document PDF.</p>
-    </div>
-  `;
-
-  document.getElementById("informationsSupport").textContent =
-    "Aucun support de cours sélectionné.";
-
-});
-  
   async function connecterSalle() {
     const statut = document.getElementById("statut");
 
@@ -957,12 +936,66 @@ if (roleUtilisateur === "PROFESSEUR") {
 
     listeOnglets.appendChild(bouton);
 
+    // Bouton pour retirer un support
+if (roleUtilisateur === "PROFESSEUR") {
+
+  const boutonSupprimer = document.createElement("button");
+
+  boutonSupprimer.type = "button";
+  boutonSupprimer.textContent = "✖";
+  boutonSupprimer.title = "Retirer ce support";
+  boutonSupprimer.style.color = "red";
+  boutonSupprimer.style.marginLeft = "4px";
+
+  boutonSupprimer.addEventListener("click", function(e) {
+
+    e.stopPropagation();
+
+    if (!confirm("Voulez-vous vraiment retirer ce support ?")) {
+      return;
+    }
+
+    supports = supports.filter(function(s) {
+      return s.id !== support.id;
+      
+    });
+
+if (supports.length === 0) {
+  numeroSupport = 0;
+}
+
+    
+    envoyerDonneesTableau({
+  type: "supprimer_onglet",
+  supportId: support.id
+});
+
+
+    if (ongletActif === support.id) {
+      ongletActif = "tableau";
+      zoneSupports.style.display = "none";
+      zoneTableauBlanc.style.display = "flex";
+      dimensionnerTableau();
+    }
+
+    afficherOnglets();
+
+  });
+
+  listeOnglets.appendChild(boutonSupprimer);
+}
+
   });
 
 }
 
 // Ajouter un nouvel onglet de support
 boutonAjouterOnglet.addEventListener("click", function() {
+
+  if (supports.length >= 2) {
+  alert("Vous ne pouvez pas avoir plus de deux supports simultanément. Retirez d'abord un document.");
+  return;
+}
 
   numeroSupport++;
 
@@ -1132,8 +1165,26 @@ function recevoirDonnees(payload, participant) {
   zoneSupports.style.display = "block";
 
   afficherOnglets();
+    
 }
 
+    if (donnees.type === "supprimer_onglet") {
+
+  supports = supports.filter(function(s) {
+    return s.id !== donnees.supportId;
+  });
+
+  if (ongletActif === donnees.supportId) {
+    ongletActif = "tableau";
+    zoneSupports.style.display = "none";
+    zoneTableauBlanc.style.display = "flex";
+    dimensionnerTableau();
+  }
+
+  afficherOnglets();
+}
+
+    
 if (donnees.type === "selection_onglet") {
 
   ongletActif = donnees.ongletActif;
