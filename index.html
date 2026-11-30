@@ -529,6 +529,14 @@ async function afficherPageSupport(numeroPage) {
 
   pageSupportActuelle = numeroPage;
 
+const supportActuel = supports.find(
+  support => support.id === ongletActif
+);
+
+if (supportActuel) {
+  supportActuel.page = numeroPage;
+}
+  
   const page = await documentSupport.getPage(numeroPage);
 
   const echelle = Math.min(
@@ -959,14 +967,29 @@ function afficherOnglets() {
   ongletActif: ongletActif
 });
   
+zoneTableauBlanc.style.display = "none";
+zoneSupports.style.display = "block";
 
-      zoneTableauBlanc.style.display = "none";
-      zoneSupports.style.display = "block";
+documentSupport = support.document || null;
+pageSupportActuelle = support.page || 1;
 
-     document.getElementById("informationsSupport").textContent =
-  support.nom + " — Aucun document sélectionné.";
+if (documentSupport) {
+  document.getElementById("messageSupportVide").style.display = "none";
+  afficherPageSupport(pageSupportActuelle);
+} else {
+  document.getElementById("conteneurDocumentSupport").innerHTML = `
+    <div id="messageSupportVide" style="text-align:center; color:#777; padding:30px;">
+      <div style="font-size:50px;">📄</div>
+      <p>Le support de cours apparaîtra ici.</p>
+      <p>Le professeur peut importer un document PDF.</p>
+    </div>
+  `;
 
-      afficherOnglets();
+  document.getElementById("informationsSupport").textContent =
+    support.nom + " — Aucun document sélectionné.";
+}
+
+afficherOnglets();
 
     });
 
