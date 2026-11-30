@@ -797,6 +797,9 @@ morceaux.forEach(function(morceau) {
   position += morceau.length;
 });
 
+console.log("Nombre de morceaux reçus :", morceaux.length);
+console.log("Taille totale du PDF reçu :", octets.length);
+      
       const nouveauDocument = await pdfjsLib.getDocument({
         data: octets
       }).promise;
