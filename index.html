@@ -1136,6 +1136,17 @@ function recevoirDonnees(payload, participant) {
 
   zoneTableauBlanc.style.display = "none";
   zoneSupports.style.display = "block";
+      // Réinitialiser le lecteur pour le nouvel onglet.
+documentSupport = null;
+pageSupportActuelle = 1;
+
+document.getElementById("conteneurDocumentSupport").innerHTML = `
+  <div id="messageSupportVide" style="text-align:center; color:#777; padding:30px;">
+    <div style="font-size:50px;">📄</div>
+    <p>Le support de cours apparaîtra ici.</p>
+    <p>Le professeur peut importer un document PDF.</p>
+  </div>
+`;
 
   afficherOnglets();
 }
