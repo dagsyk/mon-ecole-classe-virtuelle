@@ -606,7 +606,11 @@ async function importerSupportPDF(fichier) {
     documentSupport = nouveauDocument;
     pageSupportActuelle = 1;
 
-    document.getElementById("messageSupportVide").style.display = "none";
+ const messageVide = document.getElementById("messageSupportVide");
+
+if (messageVide) {
+  messageVide.style.display = "none";
+}
 
     await afficherPageSupport(1);
 
@@ -621,6 +625,70 @@ async function importerSupportPDF(fichier) {
 
   }
 }
+
+  
+// Sélectionner et importer un PDF
+document.getElementById("fichierSupportPDF").addEventListener("change", async function() {
+
+  const fichier = this.files[0];
+
+  await importerSupportPDF(fichier);
+
+  this.value = "";
+
+});
+
+// Page précédente
+document.getElementById("btnPagePrecedente").addEventListener("click", function() {
+
+  const support = documentsSupports[ongletActif];
+
+  if (support && support.page > 1) {
+    afficherPageSupport(support.page - 1);
+  }
+
+});
+
+// Page suivante
+document.getElementById("btnPageSuivante").addEventListener("click", function() {
+
+  const support = documentsSupports[ongletActif];
+
+  if (support && support.page < support.document.numPages) {
+    afficherPageSupport(support.page + 1);
+  }
+
+});
+
+// Fermer le support
+document.getElementById("btnFermerSupport").addEventListener("click", function() {
+
+  if (ongletActif === "tableau") return;
+
+  const support = documentsSupports[ongletActif];
+
+  if (support && support.document) {
+    support.document.destroy();
+  }
+
+  delete documentsSupports[ongletActif];
+
+  documentSupport = null;
+  pageSupportActuelle = 1;
+
+  document.getElementById("conteneurDocumentSupport").innerHTML = `
+    <div id="messageSupportVide" style="text-align:center; color:#777; padding:30px;">
+      <div style="font-size:50px;">📄</div>
+      <p>Le support de cours apparaîtra ici.</p>
+      <p>Le professeur peut importer un document PDF.</p>
+    </div>
+  `;
+
+  document.getElementById("informationsSupport").textContent =
+    ongletActif + " — Aucun document sélectionné.";
+
+});
+
 
   async function connecterSalle() {
     const statut = document.getElementById("statut");
@@ -640,6 +708,10 @@ async function importerSupportPDF(fichier) {
       statut.textContent = "Connexion à la salle en cours...";
 
       salle = new LivekitClient.Room();
+
+      console.log("Version LiveKit :", LivekitClient.version || "non indiquée");
+console.log("Envoi PDF :", typeof salle.localParticipant.sendFile);
+console.log("Réception PDF :", typeof salle.registerByteStreamHandler);
 
       salle
   .on(LivekitClient.RoomEvent.TrackSubscribed, recevoirPiste)
@@ -922,16 +994,31 @@ if (roleUtilisateur === "PROFESSEUR") {
     ongletActif: ongletActif
   });
 }
-  
-
-      zoneTableauBlanc.style.display = "none";
+        zoneTableauBlanc.style.display = "none";
       zoneSupports.style.display = "block";
 
-     document.getElementById("informationsSupport").textContent =
-  support.nom + " — Aucun document sélectionné.";
+      const documentEnregistre = documentsSupports[support.id];
+
+      if (documentEnregistre) {
+
+        afficherPageSupport(documentEnregistre.page);
+
+      } else {
+
+        document.getElementById("conteneurDocumentSupport").innerHTML = `
+          <div id="messageSupportVide" style="text-align:center; color:#777; padding:30px;">
+            <div style="font-size:50px;">📄</div>
+            <p>Le support de cours apparaîtra ici.</p>
+            <p>Le professeur peut importer un document PDF.</p>
+          </div>
+        `;
+
+        document.getElementById("informationsSupport").textContent =
+          support.nom + " — Aucun document sélectionné.";
+
+      }
 
       afficherOnglets();
-
     });
 
     listeOnglets.appendChild(bouton);
@@ -955,11 +1042,22 @@ if (roleUtilisateur === "PROFESSEUR") {
       return;
     }
 
-    supports = supports.filter(function(s) {
-      return s.id !== support.id;
-      
-    });
+// Supprimer le document PDF associé à cet onglet
+if (documentsSupports[support.id]) {
 
+  if (documentsSupports[support.id].document) {
+    documentsSupports[support.id].document.destroy();
+  }
+
+  delete documentsSupports[support.id];
+
+}
+
+// Retirer l'onglet de la liste
+supports = supports.filter(function(s) {
+  return s.id !== support.id;
+});
+    
 if (supports.length === 0) {
   numeroSupport = 0;
 }
