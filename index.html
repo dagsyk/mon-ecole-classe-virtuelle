@@ -712,10 +712,13 @@ document.getElementById("btnFermerSupport").addEventListener("click", function()
     support.document.destroy();
   }
 
-  delete documentsSupports[ongletActif];
+  
+delete documentsSupports[ongletActif];
 
-  documentSupport = null;
-  pageSupportActuelle = 1;
+documentSupport = null;
+pageSupportActuelle = 1;
+
+if (roleUtilisateur === "PROFESSEUR") {
 
   document.getElementById("conteneurDocumentSupport").innerHTML = `
     <div id="messageSupportVide" style="text-align:center; color:#777; padding:30px;">
@@ -725,10 +728,19 @@ document.getElementById("btnFermerSupport").addEventListener("click", function()
     </div>
   `;
 
-  document.getElementById("informationsSupport").textContent =
-    ongletActif + " — Aucun document sélectionné.";
+} else {
+
+  document.getElementById("conteneurDocumentSupport").innerHTML = "";
+
+}
+
+document.getElementById("informationsSupport").textContent =
+  roleUtilisateur === "PROFESSEUR"
+    ? ongletActif + " — Aucun document sélectionné."
+    : "";
 
 });
+
 
 
   async function connecterSalle() {
@@ -1149,16 +1161,26 @@ if (roleUtilisateur === "PROFESSEUR") {
 
       } else {
 
-        document.getElementById("conteneurDocumentSupport").innerHTML = `
-          <div id="messageSupportVide" style="text-align:center; color:#777; padding:30px;">
-            <div style="font-size:50px;">📄</div>
-            <p>Le support de cours apparaîtra ici.</p>
-            <p>Le professeur peut importer un document PDF.</p>
-          </div>
-        `;
+       if (roleUtilisateur === "PROFESSEUR") {
 
-        document.getElementById("informationsSupport").textContent =
-          support.nom + " — Aucun document sélectionné.";
+  document.getElementById("conteneurDocumentSupport").innerHTML = `
+    <div id="messageSupportVide" style="text-align:center; color:#777; padding:30px;">
+      <div style="font-size:50px;">📄</div>
+      <p>Le support de cours apparaîtra ici.</p>
+      <p>Le professeur peut importer un document PDF.</p>
+    </div>
+  `;
+
+} else {
+
+  document.getElementById("conteneurDocumentSupport").innerHTML = "";
+
+}
+
+       document.getElementById("informationsSupport").textContent =
+  roleUtilisateur === "PROFESSEUR"
+    ? support.nom + " — Aucun document sélectionné."
+    : "";
 
       }
 
@@ -1255,6 +1277,7 @@ boutonAjouterOnglet.addEventListener("click", function() {
   type: "ajouter_onglet",
   support: nouveauSupport,
   ongletActif: ongletActif
+    
 });
 
   
@@ -1262,7 +1285,9 @@ boutonAjouterOnglet.addEventListener("click", function() {
   zoneSupports.style.display = "block";
 
  document.getElementById("informationsSupport").textContent =
-  nouveauSupport.nom + " — Aucun document sélectionné.";
+  roleUtilisateur === "PROFESSEUR"
+    ? nouveauSupport.nom + " — Aucun document sélectionné."
+    : "";
 
   afficherOnglets();
 
