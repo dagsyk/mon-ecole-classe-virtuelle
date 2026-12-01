@@ -593,10 +593,17 @@ async function importerSupportPDF(fichier) {
 
   try {
 
-    const tableauOctets = new Uint8Array(
-      await fichier.arrayBuffer()
-    );
+    console.log("FICHIER ORIGINAL :", fichier.name);
+console.log("TAILLE ORIGINALE :", fichier.size);
+console.log("TYPE ORIGINAL :", fichier.type);
 
+const bufferOriginal = await fichier.arrayBuffer();
+
+console.log("TAILLE ARRAYBUFFER :", bufferOriginal.byteLength);
+
+const tableauOctets = new Uint8Array(bufferOriginal);
+
+console.log("TAILLE UINT8ARRAY :", tableauOctets.byteLength);
     const nouveauDocument = await pdfjsLib.getDocument({
       data: tableauOctets
     }).promise;
