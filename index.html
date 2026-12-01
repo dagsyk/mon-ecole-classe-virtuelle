@@ -6,7 +6,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Classe virtuelle - MON ÉCOLE EN LIGNE</title>
   <script src="https://cdn.jsdelivr.net/npm/livekit-client/dist/livekit-client.umd.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/pptx-browser@4.1.5/dist/pptx-browser.min.js"></script>
+<script type="module">
+  import * as PptxBrowser from "https://cdn.jsdelivr.net/npm/pptx-browser@4.1.5/+esm";
+
+  window.PptxBrowser = PptxBrowser;
+
+  console.log("Bibliothèque PowerPoint chargée :", Object.keys(PptxBrowser));
+</script>
 
 <style>
 * {
