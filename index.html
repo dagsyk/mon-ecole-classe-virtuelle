@@ -758,6 +758,12 @@ document.getElementById("fichierSupportPPTX").addEventListener("change", async f
 
   const fichier = this.files[0];
 
+  if (ongletActif === "tableau") {
+  alert("Veuillez sélectionner un onglet de support avant d'importer un PowerPoint.");
+  this.value = "";
+  return;
+}
+
   if (!fichier) return;
 
   if (roleUtilisateur !== "PROFESSEUR") {
@@ -813,73 +819,71 @@ document.getElementById("fichierSupportPPTX").addEventListener("change", async f
   this.value = "";
 
 });
-  
-// Page précédente
+  // Page précédente
 document.getElementById("btnPagePrecedente").addEventListener("click", function() {
 
-    if (roleUtilisateur !== "PROFESSEUR") return;
+  if (roleUtilisateur !== "PROFESSEUR") return;
 
   const support = documentsSupports[ongletActif];
 
-  if (support && support.page > 1) {
+  if (!support) return;
+
+  if (support.page > 1) {
     afficherPageSupport(support.page - 1);
   }
 
 });
-
-// Page suivante
+  // Page suivante
 document.getElementById("btnPageSuivante").addEventListener("click", function() {
+
+  if (roleUtilisateur !== "PROFESSEUR") return;
 
   const support = documentsSupports[ongletActif];
 
-  if (support && support.page < support.document.numPages) {
+  if (!support) return;
+
+  const totalPages = support.type === "pptx"
+    ? support.nombrePages
+    : support.document.numPages;
+
+  if (support.page < totalPages) {
     afficherPageSupport(support.page + 1);
   }
 
 });
-
 // Fermer le support
 document.getElementById("btnFermerSupport").addEventListener("click", function() {
-    if (roleUtilisateur !== "PROFESSEUR") return;
+
+  if (roleUtilisateur !== "PROFESSEUR") return;
 
   if (ongletActif === "tableau") return;
 
   const support = documentsSupports[ongletActif];
 
+  // Détruire le document PDF si c'est un PDF
   if (support && support.document) {
     support.document.destroy();
   }
 
-  
-delete documentsSupports[ongletActif];
+  // Supprimer le support de l'onglet
+  delete documentsSupports[ongletActif];
 
-documentSupport = null;
-pageSupportActuelle = 1;
+  documentSupport = null;
+  pageSupportActuelle = 1;
 
-if (roleUtilisateur === "PROFESSEUR") {
-
+  // Affichage du message vide
   document.getElementById("conteneurDocumentSupport").innerHTML = `
     <div id="messageSupportVide" style="text-align:center; color:#777; padding:30px;">
       <div style="font-size:50px;">📄</div>
       <p>Le support de cours apparaîtra ici.</p>
-      <p>Le professeur peut importer un document PDF.</p>
+      <p>Le professeur peut importer un document PDF ou PowerPoint.</p>
     </div>
   `;
 
-} else {
-
-  document.getElementById("conteneurDocumentSupport").innerHTML = "";
-
-}
-
-document.getElementById("informationsSupport").textContent =
-  roleUtilisateur === "PROFESSEUR"
-    ? ongletActif + " — Aucun document sélectionné."
-    : "";
+  document.getElementById("informationsSupport").textContent =
+    ongletActif + " — Aucun document sélectionné.";
 
 });
-
-
 
   async function connecterSalle() {
     const statut = document.getElementById("statut");
