@@ -603,8 +603,12 @@ console.log("TAILLE ARRAYBUFFER :", bufferOriginal.byteLength);
 
 const tableauOctets = new Uint8Array(bufferOriginal);
 
+    const octetsPourEnvoi = tableauOctets.slice();
+
 console.log("TAILLE UINT8ARRAY :", tableauOctets.byteLength);
+    
    const nouveauDocument = await pdfjsLib.getDocument({
+     
   data: tableauOctets.slice()
 }).promise;
 
