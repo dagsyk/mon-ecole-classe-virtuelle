@@ -717,9 +717,8 @@ document.getElementById("fichierSupportPDF").addEventListener("change", async fu
   this.value = "";
 
 });
-
-// Sélectionner un fichier PowerPoint
-document.getElementById("fichierSupportPPTX").addEventListener("change", function() {
+// Sélectionner et charger un fichier PowerPoint
+document.getElementById("fichierSupportPPTX").addEventListener("change", async function() {
 
   const fichier = this.files[0];
 
@@ -731,8 +730,49 @@ document.getElementById("fichierSupportPPTX").addEventListener("change", functio
     return;
   }
 
-  console.log("PowerPoint sélectionné :", fichier.name);
-  console.log("Taille du fichier :", fichier.size);
+  try {
+
+    console.log("Chargement PowerPoint :", fichier.name);
+
+    const renderer = new window.PptxBrowser.PptxRenderer();
+
+    await renderer.load(fichier);
+
+    console.log("Nombre de diapositives :", renderer.slideCount);
+
+    const conteneur = document.getElementById("conteneurDocumentSupport");
+
+    conteneur.innerHTML = "";
+
+    const canvas = document.createElement("canvas");
+
+    canvas.style.maxWidth = "100%";
+    canvas.style.height = "auto";
+
+    conteneur.appendChild(canvas);
+
+    await renderer.renderSlide(0, canvas, 1280);
+
+    documentsSupports[ongletActif] = {
+      type: "pptx",
+      renderer: renderer,
+      page: 1,
+      nombrePages: renderer.slideCount,
+      nom: fichier.name
+    };
+
+    document.getElementById("informationsSupport").textContent =
+      fichier.name + " — Diapositive 1 / " + renderer.slideCount;
+
+    console.log("PowerPoint chargé avec succès.");
+
+  } catch (erreur) {
+
+    console.error("Erreur chargement PowerPoint :", erreur);
+
+    alert("Impossible de charger ce PowerPoint. Consulte la console.");
+
+  }
 
   this.value = "";
 
