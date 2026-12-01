@@ -783,6 +783,8 @@ if (roleUtilisateur !== "PROFESSEUR") {
 
       const vraiNom = nomFichier.substring(separateur + 2);
 
+      console.log("📥 Le flux PDF a commencé à être reçu.");
+
 const morceaux = await reader.readAll();
 
 const tailleTotale = morceaux.reduce(
@@ -799,10 +801,20 @@ morceaux.forEach(function(morceau) {
 
 console.log("Nombre de morceaux reçus :", morceaux.length);
 console.log("Taille totale du PDF reçu :", octets.length);
+
+      console.log("🧪 Test reconstruction PDF - support ID :", supportId);
+console.log("🧪 Test reconstruction PDF - nom :", vraiNom);
+console.log("🧪 Test reconstruction PDF - octets :", octets.length);
+      
       
       const nouveauDocument = await pdfjsLib.getDocument({
         data: octets
       }).promise;
+
+      console.log("✅ PDF décodé par PDF.js :", nouveauDocument.numPages, "pages");
+console.log("🧪 Onglet actif :", ongletActif);
+console.log("🧪 Support reçu :", supportId);
+console.log("🧪 Correspondance onglet :", ongletActif === supportId);
 
       if (documentsSupports[supportId] &&
           documentsSupports[supportId].document) {
