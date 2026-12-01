@@ -636,12 +636,13 @@ if (salle && salle.state === "connected") {
 console.log("DÉBUT DE L'ENVOI PDF :", fichier.name);
 
   try {
+const fichierAvecIdentifiant = new File(
+  [octetsPourEnvoi],
+  ongletActif + "__" + fichier.name,
+  { type: "application/pdf" }
+);
 
-    const fichierAvecIdentifiant = new File(
-      [tableauOctets],
-      ongletActif + "__" + fichier.name,
-      { type: "application/pdf" }
-    );
+console.log("TAILLE COPIE POUR ENVOI :", octetsPourEnvoi.length);
 
     console.log("APPEL DE sendFile :", ongletActif);
 console.log("TAILLE PDF AVANT ENVOI :", tableauOctets.length); 
