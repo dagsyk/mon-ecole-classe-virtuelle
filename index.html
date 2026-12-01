@@ -437,6 +437,17 @@ footer {
       </label>
 
       <input type="file" id="fichierSupportPDF" accept="application/pdf" style="display:none;">
+      <label for="fichierSupportPPTX"
+       style="cursor:pointer; padding:10px; background:#d97706; color:white; border-radius:6px;">
+  📊 Importer un PowerPoint
+</label>
+
+<input
+  type="file"
+  id="fichierSupportPPTX"
+  accept=".pptx,application/vnd.openxmlformats-officedocument.presentationml.presentation"
+  style="display:none;"
+>
 
       <button type="button" id="btnPagePrecedente" style="padding:8px 12px;">
         ◀ Précédent
@@ -707,6 +718,26 @@ document.getElementById("fichierSupportPDF").addEventListener("change", async fu
 
 });
 
+// Sélectionner un fichier PowerPoint
+document.getElementById("fichierSupportPPTX").addEventListener("change", function() {
+
+  const fichier = this.files[0];
+
+  if (!fichier) return;
+
+  if (roleUtilisateur !== "PROFESSEUR") {
+    alert("Seul le professeur peut importer un PowerPoint.");
+    this.value = "";
+    return;
+  }
+
+  console.log("PowerPoint sélectionné :", fichier.name);
+  console.log("Taille du fichier :", fichier.size);
+
+  this.value = "";
+
+});
+  
 // Page précédente
 document.getElementById("btnPagePrecedente").addEventListener("click", function() {
 
