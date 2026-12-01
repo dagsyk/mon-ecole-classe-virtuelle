@@ -637,12 +637,24 @@ console.log("DÉBUT DE L'ENVOI PDF :", fichier.name);
     );
 
     console.log("APPEL DE sendFile :", ongletActif);
-    await salle.localParticipant.sendFile(
-      fichierAvecIdentifiant,
-      { topic: "pdf-support" }
-    );
+console.log("TAILLE PDF AVANT ENVOI :", tableauOctets.length);
 
-    console.log("PDF envoyé aux étudiants :", fichier.name);
+await salle.localParticipant.sendFile(
+  fichierAvecIdentifiant,
+  {
+    topic: "pdf-support",
+    onProgress: (progress) => {
+      console.log(
+        "PROGRESSION ENVOI PDF :",
+        progress !== undefined
+          ? Math.round(progress * 100) + "%"
+          : "indéterminée"
+      );
+    }
+  }
+);
+
+console.log("PDF envoyé aux étudiants :", fichier.name);
 
   } catch (erreurEnvoi) {
 
