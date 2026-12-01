@@ -796,10 +796,13 @@ if (roleUtilisateur !== "PROFESSEUR") {
       const vraiNom = nomFichier.substring(separateur + 2);
 
       console.log("📥 Le flux PDF a commencé à être reçu.");
+console.log("INFORMATIONS DU FLUX :", JSON.stringify(reader.info, null, 2));
 
-      console.log("INFORMATIONS DU FLUX :", reader.info);
-      console.log("LECTEUR :", reader);
-      console.log("MÉTHODES DU LECTEUR :", Object.getOwnPropertyNames(Object.getPrototypeOf(reader)));
+console.log("MÉTHODES DU LECTEUR :", 
+  Object.getOwnPropertyNames(Object.getPrototypeOf(reader))
+);
+
+console.log("LECTEUR - TYPE :", reader.constructor.name);
 
 const morceaux = [];
 
