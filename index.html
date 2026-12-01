@@ -797,6 +797,10 @@ if (roleUtilisateur !== "PROFESSEUR") {
 
       console.log("📥 Le flux PDF a commencé à être reçu.");
 
+      console.log("INFORMATIONS DU FLUX :", reader.info);
+console.log("LECTEUR :", reader);
+console.log("MÉTHODES DU LECTEUR :", Object.getOwnPropertyNames(Object.getPrototypeOf(reader)));
+
 const morceaux = await reader.readAll();
 
 const tailleTotale = morceaux.reduce(
