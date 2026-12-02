@@ -354,6 +354,8 @@ footer {
 <!-- Bibliothèques pour afficher les documents Word -->
 <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/docx-preview@0.4.1/dist/docx-preview.min.js"></script>
+  <!-- Bibliothèque pour lire les fichiers Excel -->
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   
 </head>
 
@@ -468,7 +470,19 @@ footer {
   accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
   style="display:none;"
 >
-      
+
+      <label for="fichierSupportXLSX"
+  title="Importer un fichier Excel"
+  style="width:42px;height:42px;display:flex;align-items:center;justify-content:center;background:#16834a;color:white;border-radius:6px;cursor:pointer;font-size:18px;font-weight:bold;">
+  EX
+</label>
+
+<input
+  type="file"
+  id="fichierSupportXLSX"
+  accept=".xlsx,.xls"
+  style="display:none;"
+>
       
 
       <button type="button" id="btnPagePrecedente" style="padding:8px 12px;">
@@ -805,6 +819,78 @@ document.getElementById("fichierSupportPDF").addEventListener("change", async fu
   this.value = "";
 
 });
+
+  
+// ======================================
+// AFFICHER UN DOCUMENT EXCEL
+// ======================================
+
+async function afficherDocumentExcel(fichier, idSupport) {
+
+  if (!window.XLSX) {
+    throw new Error("La bibliothèque Excel n'est pas chargée.");
+  }
+
+  const conteneur = document.getElementById("conteneurDocumentSupport");
+  const informations = document.getElementById("informationsSupport");
+
+  const buffer = await fichier.arrayBuffer();
+
+  const classeur = XLSX.read(buffer, {
+    type: "array"
+  });
+
+  conteneur.innerHTML = "";
+  conteneur.style.display = "block";
+  conteneur.style.padding = "15px";
+  conteneur.style.overflow = "auto";
+  conteneur.style.alignItems = "stretch";
+  conteneur.style.justifyContent = "flex-start";
+
+  classeur.SheetNames.forEach(function(nomFeuille) {
+
+    const feuille = classeur.Sheets[nomFeuille];
+
+    const bloc = document.createElement("div");
+
+    bloc.style.marginBottom = "25px";
+    bloc.style.overflowX = "auto";
+
+    const titre = document.createElement("h3");
+    titre.textContent = nomFeuille;
+    titre.style.color = "#16834a";
+
+    bloc.appendChild(titre);
+
+    const tableauHTML = XLSX.utils.sheet_to_html(feuille);
+
+    const zoneTableau = document.createElement("div");
+    zoneTableau.innerHTML = tableauHTML;
+
+    const tableau = zoneTableau.querySelector("table");
+
+    if (tableau) {
+      tableau.style.borderCollapse = "collapse";
+      tableau.style.width = "100%";
+      tableau.style.fontSize = "13px";
+
+      tableau.querySelectorAll("td, th").forEach(function(cellule) {
+        cellule.style.border = "1px solid #cbd5e1";
+        cellule.style.padding = "7px";
+        cellule.style.textAlign = "left";
+      });
+    }
+
+    bloc.appendChild(zoneTableau);
+    conteneur.appendChild(bloc);
+
+  });
+
+  informations.textContent = fichier.name;
+
+  console.log("Document Excel affiché :", fichier.name);
+}
+
   
 // IMPORTATION ET AFFICHAGE POWERPOINT
 document.getElementById("fichierSupportPPTX").addEventListener("change", async function() {
@@ -1070,6 +1156,78 @@ document.getElementById("fichierSupportDOCX").addEventListener("change", async f
   this.value = "";
 
 });
+
+  
+// ======================================
+// IMPORTATION ET AFFICHAGE EXCEL
+// ======================================
+
+document.getElementById("fichierSupportXLSX").addEventListener("change", async function() {
+
+  const fichier = this.files[0];
+
+  if (!fichier) return;
+
+  if (roleUtilisateur !== "PROFESSEUR") {
+    alert("Seul le professeur peut importer un fichier Excel.");
+    this.value = "";
+    return;
+  }
+
+  const idSupport = ongletActif;
+
+  if (idSupport === "tableau") {
+    alert("Veuillez d'abord sélectionner un onglet de support.");
+    this.value = "";
+    return;
+  }
+
+  if (!/\.(xlsx|xls)$/i.test(fichier.name)) {
+    alert("Veuillez sélectionner un fichier Excel .xlsx ou .xls.");
+    this.value = "";
+    return;
+  }
+
+  try {
+
+    console.log("Fichier Excel sélectionné :", fichier.name);
+
+    await afficherDocumentExcel(fichier, idSupport);
+
+    const ancienSupport = documentsSupports[idSupport];
+
+    if (ancienSupport) {
+
+      if (ancienSupport.document) {
+        ancienSupport.document.destroy();
+      }
+
+      if (ancienSupport.moteur) {
+        ancienSupport.moteur.destroy();
+      }
+    }
+
+    documentsSupports[idSupport] = {
+      type: "xlsx",
+      fichier: fichier,
+      nom: fichier.name
+    };
+
+    console.log("Document Excel enregistré :", idSupport);
+
+  } catch (erreur) {
+
+    console.error("Erreur d'importation Excel :", erreur);
+
+    alert("Impossible d'afficher ce fichier Excel.");
+
+  }
+
+  this.value = "";
+
+});
+
+
   
  // Page précédente
 document.getElementById("btnPagePrecedente").addEventListener("click", async function() {
