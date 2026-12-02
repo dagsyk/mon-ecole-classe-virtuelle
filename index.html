@@ -453,6 +453,19 @@ footer {
   accept=".pptx,application/vnd.openxmlformats-officedocument.presentationml.presentation"
   style="display:none;"
 >
+<label for="fichierSupportDOCX"
+  style="cursor:pointer; padding:10px; background:#2563eb; color:white; border-radius:6px;">
+  📝 Importer un document Word
+</label>
+
+<input
+  type="file"
+  id="fichierSupportDOCX"
+  accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+  style="display:none;"
+>
+      
+      
 
       <button type="button" id="btnPagePrecedente" style="padding:8px 12px;">
         ◀ Précédent
@@ -623,6 +636,40 @@ async function afficherDiapositivePowerPoint(numeroDiapositive, idSupport) {
     support.nom + " — Diapositive " + numeroDiapositive + " / " + support.moteur.slideCount;
 }
 
+  // AFFICHER UN DOCUMENT WORD
+async function afficherDocumentWord(fichier, idSupport) {
+
+  const conteneur = document.getElementById("conteneurDocumentSupport");
+  const informations = document.getElementById("informationsSupport");
+
+  if (!window.docx || typeof window.docx.renderAsync !== "function") {
+    throw new Error("La bibliothèque Word n'est pas correctement chargée.");
+  }
+
+  conteneur.innerHTML = "";
+
+  conteneur.style.display = "block";
+  conteneur.style.padding = "20px";
+  conteneur.style.overflow = "auto";
+
+  await window.docx.renderAsync(
+    fichier,
+    conteneur,
+    null,
+    {
+      className: "document-word",
+      inWrapper: true,
+      breakPages: true,
+      renderHeaders: true,
+      renderFooters: true
+    }
+  );
+
+  informations.textContent =
+    fichier.name || "Document Word";
+
+  console.log("Document Word affiché :", fichier.name || "Document reçu");
+}
 
 
   
@@ -904,6 +951,122 @@ document.getElementById("fichierSupportPPTX").addEventListener("change", async f
 
 });
 
+// ======================================
+// IMPORTATION ET ENVOI DOCUMENT WORD
+// ======================================
+
+document.getElementById("fichierSupportDOCX").addEventListener("change", async function() {
+
+  const fichier = this.files[0];
+
+  if (!fichier) return;
+
+  if (roleUtilisateur !== "PROFESSEUR") {
+    alert("Seul le professeur peut importer un document Word.");
+    this.value = "";
+    return;
+  }
+
+  const idSupport = ongletActif;
+
+  if (idSupport === "tableau") {
+    alert("Veuillez d'abord sélectionner un onglet de support.");
+    this.value = "";
+    return;
+  }
+
+  if (!fichier.name.toLowerCase().endsWith(".docx")) {
+    alert("Veuillez sélectionner un document Word .docx.");
+    this.value = "";
+    return;
+  }
+
+  try {
+
+    console.log("Document Word sélectionné :", fichier.name);
+
+    // Afficher le document Word
+    await afficherDocumentWord(fichier, idSupport);
+
+    // Libérer l'ancien document de cet onglet
+    const ancienSupport = documentsSupports[idSupport];
+
+    if (ancienSupport) {
+
+      if (ancienSupport.document) {
+        ancienSupport.document.destroy();
+      }
+
+      if (ancienSupport.moteur) {
+        ancienSupport.moteur.destroy();
+      }
+    }
+
+    // Enregistrer le document Word
+    documentsSupports[idSupport] = {
+      type: "docx",
+      fichier: fichier,
+      nom: fichier.name
+    };
+
+    console.log("Document Word enregistré :", idSupport);
+
+    // Envoyer le document Word aux étudiants
+    if (salle && salle.state === "connected") {
+
+      try {
+
+        const fichierAvecIdentifiant = new File(
+          [fichier],
+          idSupport + "__" + fichier.name,
+          {
+            type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+          }
+        );
+
+        await salle.localParticipant.sendFile(
+          fichierAvecIdentifiant,
+          {
+            topic: "docx-support",
+            onProgress: (progress) => {
+              console.log(
+                "PROGRESSION ENVOI WORD :",
+                progress !== undefined
+                  ? Math.round(progress * 100) + "%"
+                  : "indéterminée"
+              );
+            }
+          }
+        );
+
+        console.log("DOCUMENT WORD ENVOYÉ AUX ÉTUDIANTS :", fichier.name);
+
+      } catch (erreurEnvoi) {
+
+        console.error("Erreur d'envoi Word :", erreurEnvoi);
+
+        alert("Le document Word est affiché chez vous, mais son envoi aux étudiants a échoué.");
+
+      }
+
+    } else {
+
+      alert("Le document Word est affiché chez vous, mais la salle LiveKit n'est pas connectée.");
+
+    }
+
+  } catch (erreur) {
+
+    console.error("Erreur d'importation Word :", erreur);
+
+    alert("Impossible d'afficher ce document Word.");
+
+  }
+
+  this.value = "";
+
+});
+  
  // Page précédente
 document.getElementById("btnPagePrecedente").addEventListener("click", async function() {
 
@@ -912,6 +1075,9 @@ document.getElementById("btnPagePrecedente").addEventListener("click", async fun
   const support = documentsSupports[ongletActif];
 
   if (!support) return;
+  
+  // Le document Word se consulte par défilement
+if (support.type === "docx") return;
 
   // Navigation PowerPoint
   if (support.type === "pptx") {
@@ -963,6 +1129,9 @@ document.getElementById("btnPageSuivante").addEventListener("click", async funct
   const support = documentsSupports[ongletActif];
 
   if (!support) return;
+
+  // Le document Word se consulte par défilement
+if (support.type === "docx") return;
 
   // Navigation PowerPoint
   if (support.type === "pptx") {
@@ -1303,6 +1472,94 @@ salle.registerByteStreamHandler("pptx-support", async function(reader, participa
   }
 
 });
+  
+// RÉCEPTION DES DOCUMENTS WORD ENVOYÉS PAR LE PROFESSEUR
+salle.registerByteStreamHandler("docx-support", async function(reader, participantInfo) {
+
+  try {
+
+    const info = reader.info;
+    const nomFichier = info.name;
+
+    console.log("Réception du document Word :", nomFichier);
+    console.log("Envoyé par :", participantInfo.identity);
+
+    const separateur = nomFichier.indexOf("__");
+
+    if (separateur === -1) {
+      console.error("Identifiant du support Word introuvable.");
+      return;
+    }
+
+    const supportId = nomFichier.substring(0, separateur);
+    const vraiNom = nomFichier.substring(separateur + 2);
+
+    // Récupérer les morceaux du fichier
+    const morceaux = [];
+
+    for await (const morceau of reader) {
+      morceaux.push(morceau);
+    }
+
+    // Reconstruire le fichier
+    const tailleTotale = morceaux.reduce(
+      (total, morceau) => total + morceau.length, 0
+    );
+
+    const octets = new Uint8Array(tailleTotale);
+    let position = 0;
+
+    morceaux.forEach(function(morceau) {
+      octets.set(morceau, position);
+      position += morceau.length;
+    });
+
+    // Reconstituer le fichier Word
+    const fichierWord = new File(
+      [octets],
+      vraiNom,
+      {
+        type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+      }
+    );
+
+    // Libérer l'ancien document de cet onglet
+    const ancienSupport = documentsSupports[supportId];
+
+    if (ancienSupport) {
+
+      if (ancienSupport.document) {
+        ancienSupport.document.destroy();
+      }
+
+      if (ancienSupport.moteur) {
+        ancienSupport.moteur.destroy();
+      }
+
+    }
+
+    // Enregistrer le document Word reçu
+    documentsSupports[supportId] = {
+      type: "docx",
+      fichier: fichierWord,
+      nom: vraiNom
+    };
+
+    // Afficher le document si l'étudiant est sur le bon onglet
+    if (ongletActif === supportId) {
+      await afficherDocumentWord(fichierWord, supportId);
+    }
+
+    console.log("Document Word reçu et chargé :", vraiNom);
+
+  } catch (erreur) {
+
+    console.error("Erreur de réception du document Word :", erreur);
+
+  }
+
+});
+
   
 }
       
@@ -1926,30 +2183,29 @@ if (donnees.type === "selection_onglet") {
     // Récupérer le document enregistré dans cet onglet
     const documentEnregistre = documentsSupports[ongletActif];
 
-    if (documentEnregistre) {
+   if (documentEnregistre) {
 
-      if (documentEnregistre.type === "pptx") {
+  if (documentEnregistre.type === "pptx") {
 
-        afficherDiapositivePowerPoint(
-          documentEnregistre.diapositive,
-          ongletActif
-        );
+    afficherDiapositivePowerPoint(
+      documentEnregistre.diapositive,
+      ongletActif
+    );
 
-      } else if (documentEnregistre.document) {
+  } else if (documentEnregistre.type === "docx") {
 
-        afficherPageSupport(documentEnregistre.page);
+    afficherDocumentWord(
+      documentEnregistre.fichier,
+      ongletActif
+    );
 
-      }
+  } else if (documentEnregistre.document) {
 
-    } else {
-
-      document.getElementById("conteneurDocumentSupport").innerHTML = "";
-
-      document.getElementById("informationsSupport").textContent = "";
-
-    }
+    afficherPageSupport(documentEnregistre.page);
 
   }
+
+}
 
   afficherOnglets();
 
