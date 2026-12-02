@@ -12,6 +12,8 @@ import * as PptxBrowser from "https://dagsyk.github.io/mon-ecole-classe-virtuell
   window.PptxBrowser = PptxBrowser;
 
   console.log("Bibliothèque PowerPoint chargée :", Object.keys(PptxBrowser));
+  console.log("JSZip chargé :", typeof window.JSZip);
+  console.log("DocxPreview chargé :", typeof window.docx);
 </script>
 
 <style>
@@ -349,6 +351,9 @@ footer {
   pdfjsLib.GlobalWorkerOptions.workerSrc =
     "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
 </script>
+<!-- Bibliothèques pour afficher les documents Word -->
+<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/docx-preview@0.4.1/dist/docx-preview.min.js"></script>
   
 </head>
 
