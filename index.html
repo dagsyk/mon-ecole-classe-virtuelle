@@ -830,18 +830,22 @@ document.getElementById("fichierSupportPDF").addEventListener("change", async fu
 
 async function afficherDocumentExcel(fichier, idSupport) {
 
-  if (!window.XLSX) {
-    throw new Error("La bibliothèque Excel n'est pas chargée.");
+  if (!window.ExcelJS) {
+    throw new Error("La bibliothèque ExcelJS n'est pas chargée.");
   }
 
   const conteneur = document.getElementById("conteneurDocumentSupport");
   const informations = document.getElementById("informationsSupport");
 
+  // ExcelJS lit les fichiers .xlsx
+  if (!fichier.name.toLowerCase().endsWith(".xlsx")) {
+    throw new Error("Pour conserver la mise en forme, veuillez utiliser un fichier .xlsx.");
+  }
+
   const buffer = await fichier.arrayBuffer();
 
-  const classeur = XLSX.read(buffer, {
-    type: "array"
-  });
+  const classeur = new ExcelJS.Workbook();
+  await classeur.xlsx.load(buffer);
 
   conteneur.innerHTML = "";
   conteneur.style.display = "block";
@@ -850,48 +854,216 @@ async function afficherDocumentExcel(fichier, idSupport) {
   conteneur.style.alignItems = "stretch";
   conteneur.style.justifyContent = "flex-start";
 
-  classeur.SheetNames.forEach(function(nomFeuille) {
+  function couleurExcel(couleur) {
+    if (!couleur) return "";
 
-    const feuille = classeur.Sheets[nomFeuille];
+    let valeur = couleur.argb || couleur.rgb;
+
+    if (!valeur) return "";
+
+    valeur = valeur.replace("#", "");
+
+    if (valeur.length === 8) {
+      valeur = valeur.substring(2);
+    }
+
+    return "#" + valeur;
+  }
+
+  function valeurCellule(cellule) {
+    const valeur = cellule.value;
+
+    if (valeur === null || valeur === undefined) return "";
+
+    if (typeof valeur === "object") {
+
+      if (valeur.richText) {
+        return valeur.richText.map(t => t.text).join("");
+      }
+
+      if (valeur.result !== undefined) {
+        return valeur.result;
+      }
+
+      if (valeur.text !== undefined) {
+        return valeur.text;
+      }
+    }
+
+    return valeur;
+  }
+
+  classeur.worksheets.forEach(function(feuille) {
 
     const bloc = document.createElement("div");
-
-    bloc.style.marginBottom = "25px";
+    bloc.style.marginBottom = "35px";
     bloc.style.overflowX = "auto";
 
     const titre = document.createElement("h3");
-    titre.textContent = nomFeuille;
+    titre.textContent = feuille.name;
     titre.style.color = "#16834a";
+    titre.style.marginBottom = "15px";
 
     bloc.appendChild(titre);
 
-    const tableauHTML = XLSX.utils.sheet_to_html(feuille);
+    const tableau = document.createElement("table");
 
-    const zoneTableau = document.createElement("div");
-    zoneTableau.innerHTML = tableauHTML;
+    tableau.style.borderCollapse = "collapse";
+    tableau.style.width = "max-content";
+    tableau.style.minWidth = "100%";
+    tableau.style.background = "white";
+    tableau.style.fontFamily = "Arial, sans-serif";
 
-    const tableau = zoneTableau.querySelector("table");
+    // Dimensions des colonnes
+    const largeurs = {};
 
-    if (tableau) {
-      tableau.style.borderCollapse = "collapse";
-      tableau.style.width = "100%";
-      tableau.style.fontSize = "13px";
+    feuille.columns.forEach(function(colonne, index) {
+      largeurs[index + 1] = colonne.width || 12;
+    });
 
-      tableau.querySelectorAll("td, th").forEach(function(cellule) {
-        cellule.style.border = "1px solid #cbd5e1";
-        cellule.style.padding = "7px";
-        cellule.style.textAlign = "left";
-      });
-    }
+    // Repérer les cellules fusionnées
+    const fusions = feuille.model.merges || [];
+    const cellulesFusionnees = new Set();
+    const cellulesMaitres = {};
 
-    bloc.appendChild(zoneTableau);
+    fusions.forEach(function(plage) {
+
+      const debutFin = plage.split(":");
+
+      const debut = XLSX.utils.decode_cell(debutFin[0]);
+      const fin = XLSX.utils.decode_cell(debutFin[1]);
+
+      cellulesMaitres[debut.r + "," + debut.c] = {
+        lignes: fin.r - debut.r + 1,
+        colonnes: fin.c - debut.c + 1
+      };
+
+      for (let r = debut.r; r <= fin.r; r++) {
+        for (let c = debut.c; c <= fin.c; c++) {
+          if (r !== debut.r || c !== debut.c) {
+            cellulesFusionnees.add(r + "," + c);
+          }
+        }
+      }
+    });
+
+    const nombreColonnes = feuille.columnCount;
+
+    feuille.eachRow({ includeEmpty: true }, function(ligne, numeroLigne) {
+
+      const tr = document.createElement("tr");
+
+      if (ligne.height) {
+        tr.style.height = (ligne.height * 1.333) + "px";
+      }
+
+      for (let numeroColonne = 1; numeroColonne <= nombreColonnes; numeroColonne++) {
+
+        const cle = (numeroLigne - 1) + "," + (numeroColonne - 1);
+
+        if (cellulesFusionnees.has(cle)) continue;
+
+        const cellule = ligne.getCell(numeroColonne);
+        const td = document.createElement("td");
+
+        const valeur = valeurCellule(cellule);
+
+        td.textContent = valeur instanceof Date
+          ? valeur.toLocaleDateString("fr-FR")
+          : String(valeur);
+
+        td.style.padding = "6px 9px";
+        td.style.whiteSpace = "pre-wrap";
+        td.style.verticalAlign = "middle";
+
+        // Largeur des colonnes
+        td.style.minWidth =
+          Math.max(35, largeurs[numeroColonne] * 8) + "px";
+
+        // Police
+        const police = cellule.font || {};
+
+        if (police.bold) td.style.fontWeight = "bold";
+        if (police.italic) td.style.fontStyle = "italic";
+
+        if (police.size) {
+          td.style.fontSize = police.size + "pt";
+        }
+
+        if (police.name) {
+          td.style.fontFamily = police.name;
+        }
+
+        if (police.color) {
+          td.style.color = couleurExcel(police.color);
+        }
+
+        if (police.underline) {
+          td.style.textDecoration = "underline";
+        }
+
+        // Couleur de fond
+        if (cellule.fill && cellule.fill.type === "pattern") {
+          const fond = cellule.fill.fgColor;
+
+          if (fond) {
+            td.style.backgroundColor = couleurExcel(fond);
+          }
+        }
+
+        // Alignement
+        const alignement = cellule.alignment || {};
+
+        if (alignement.horizontal) {
+          td.style.textAlign = alignement.horizontal;
+        }
+
+        if (alignement.vertical) {
+          td.style.verticalAlign = alignement.vertical;
+        }
+
+        if (alignement.wrapText) {
+          td.style.whiteSpace = "pre-wrap";
+        }
+
+        // Bordures
+        const bordures = cellule.border || {};
+
+        ["top", "bottom", "left", "right"].forEach(function(cote) {
+
+          const bordure = bordures[cote];
+
+          if (bordure && bordure.style) {
+
+            const couleur = couleurExcel(bordure.color) || "#000000";
+
+            td.style["border" + cote.charAt(0).toUpperCase() + cote.slice(1)] =
+              "1px solid " + couleur;
+          }
+        });
+
+        // Cellules fusionnées
+        const fusion = cellulesMaitres[cle];
+
+        if (fusion) {
+          td.colSpan = fusion.colonnes;
+          td.rowSpan = fusion.lignes;
+        }
+
+        tr.appendChild(td);
+      }
+
+      tableau.appendChild(tr);
+    });
+
+    bloc.appendChild(tableau);
     conteneur.appendChild(bloc);
 
   });
 
   informations.textContent = fichier.name;
 
-  console.log("Document Excel affiché :", fichier.name);
+  console.log("Document Excel affiché avec ExcelJS :", fichier.name);
 }
 
   
