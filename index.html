@@ -749,6 +749,7 @@ document.getElementById("fichierSupportPDF").addEventListener("change", async fu
   this.value = "";
 
 });
+  
 // IMPORTATION ET AFFICHAGE POWERPOINT
 document.getElementById("fichierSupportPPTX").addEventListener("change", async function() {
 
@@ -834,6 +835,54 @@ document.getElementById("fichierSupportPPTX").addEventListener("change", async f
 
     console.log("PowerPoint enregistré dans :", idSupport);
 
+    // ENVOYER LE POWERPOINT AUX ÉTUDIANTS CONNECTÉS
+    if (salle && salle.state === "connected") {
+
+      try {
+
+        console.log("DÉBUT DE L'ENVOI POWERPOINT :", fichier.name);
+
+        const fichierAvecIdentifiant = new File(
+          [fichier],
+          idSupport + "__" + fichier.name,
+          {
+            type: "application/vnd.openxmlformats-officedocument.presentationml.presentation"
+          }
+        );
+
+        await salle.localParticipant.sendFile(
+          fichierAvecIdentifiant,
+          {
+            topic: "pptx-support",
+            onProgress: (progress) => {
+              console.log(
+                "PROGRESSION ENVOI POWERPOINT :",
+                progress !== undefined
+                  ? Math.round(progress * 100) + "%"
+                  : "indéterminée"
+              );
+            }
+          }
+        );
+
+        console.log("POWERPOINT ENVOYÉ AUX ÉTUDIANTS :", fichier.name);
+
+      } catch (erreurEnvoi) {
+
+        console.error("Erreur d'envoi du PowerPoint :", erreurEnvoi);
+
+        alert("Le PowerPoint est affiché chez vous, mais son envoi aux étudiants a échoué.");
+
+      }
+
+    } else {
+
+      console.warn("Salle LiveKit non connectée : PowerPoint non envoyé.");
+
+      alert("Le PowerPoint est affiché chez vous, mais aucun étudiant ne peut le recevoir car la salle n'est pas connectée.");
+
+    }
+
   } catch (erreur) {
 
     console.error("Erreur affichage PowerPoint :", erreur);
@@ -849,8 +898,9 @@ document.getElementById("fichierSupportPPTX").addEventListener("change", async f
   this.value = "";
 
 });
-// Page précédente
-document.getElementById("btnPagePrecedente").addEventListener("click", function() {
+
+ // Page précédente
+document.getElementById("btnPagePrecedente").addEventListener("click", async function() {
 
   if (roleUtilisateur !== "PROFESSEUR") return;
 
@@ -862,17 +912,37 @@ document.getElementById("btnPagePrecedente").addEventListener("click", function(
   if (support.type === "pptx") {
 
     if (support.diapositive > 1) {
-      afficherDiapositivePowerPoint(
-        support.diapositive - 1,
+
+      const nouvelleDiapositive = support.diapositive - 1;
+
+      await afficherDiapositivePowerPoint(
+        nouvelleDiapositive,
         ongletActif
       );
+
+      envoyerDonneesTableau({
+        type: "selection_diapositive",
+        supportId: ongletActif,
+        diapositive: nouvelleDiapositive
+      });
+
     }
 
   } else {
 
     // Navigation PDF
     if (support.page > 1) {
-      afficherPageSupport(support.page - 1);
+
+      const nouvellePage = support.page - 1;
+
+      await afficherPageSupport(nouvellePage);
+
+      envoyerDonneesTableau({
+        type: "selection_page",
+        supportId: ongletActif,
+        page: nouvellePage
+      });
+
     }
 
   }
@@ -881,7 +951,7 @@ document.getElementById("btnPagePrecedente").addEventListener("click", function(
 
 
 // Page suivante
-document.getElementById("btnPageSuivante").addEventListener("click", function() {
+document.getElementById("btnPageSuivante").addEventListener("click", async function() {
 
   if (roleUtilisateur !== "PROFESSEUR") return;
 
@@ -893,23 +963,43 @@ document.getElementById("btnPageSuivante").addEventListener("click", function() 
   if (support.type === "pptx") {
 
     if (support.diapositive < support.moteur.slideCount) {
-      afficherDiapositivePowerPoint(
-        support.diapositive + 1,
+
+      const nouvelleDiapositive = support.diapositive + 1;
+
+      await afficherDiapositivePowerPoint(
+        nouvelleDiapositive,
         ongletActif
       );
+
+      envoyerDonneesTableau({
+        type: "selection_diapositive",
+        supportId: ongletActif,
+        diapositive: nouvelleDiapositive
+      });
+
     }
 
   } else {
 
     // Navigation PDF
     if (support.page < support.document.numPages) {
-      afficherPageSupport(support.page + 1);
+
+      const nouvellePage = support.page + 1;
+
+      await afficherPageSupport(nouvellePage);
+
+      envoyerDonneesTableau({
+        type: "selection_page",
+        supportId: ongletActif,
+        page: nouvellePage
+      });
+
     }
 
   }
 
 });
-  
+
 // Fermer le support
 document.getElementById("btnFermerSupport").addEventListener("click", function() {
     if (roleUtilisateur !== "PROFESSEUR") return;
@@ -1094,6 +1184,121 @@ console.log("🧪 Correspondance onglet :", ongletActif === supportId);
 
   });
 
+  // RÉCEPTION DES SUPPORTS POWERPOINT ENVOYÉS PAR LE PROFESSEUR
+salle.registerByteStreamHandler("pptx-support", async function(reader, participantInfo) {
+
+  let nouveauMoteur = null;
+
+  try {
+
+    const info = reader.info;
+    const nomFichier = info.name;
+
+    console.log("Réception du PowerPoint :", nomFichier);
+    console.log("Envoyé par :", participantInfo.identity);
+
+    const separateur = nomFichier.indexOf("__");
+
+    if (separateur === -1) {
+      console.error("Identifiant du support introuvable.");
+      return;
+    }
+
+    const supportId = nomFichier.substring(0, separateur);
+    const vraiNom = nomFichier.substring(separateur + 2);
+
+    // Récupérer les morceaux du fichier
+    const morceaux = [];
+
+    for await (const morceau of reader) {
+      morceaux.push(morceau);
+    }
+
+    // Reconstruire le fichier
+    const tailleTotale = morceaux.reduce(
+      (total, morceau) => total + morceau.length, 0
+    );
+
+    const octets = new Uint8Array(tailleTotale);
+    let position = 0;
+
+    morceaux.forEach(function(morceau) {
+      octets.set(morceau, position);
+      position += morceau.length;
+    });
+
+    console.log("PowerPoint reçu :", vraiNom);
+    console.log("Taille du fichier :", octets.length);
+
+    // Charger le moteur PowerPoint
+    nouveauMoteur = new window.PptxBrowser.PptxRenderer();
+
+    await nouveauMoteur.load(octets);
+
+    console.log(
+      "Nombre de diapositives reçues :",
+      nouveauMoteur.slideCount
+    );
+
+    // Préparer la première diapositive
+    const canvas = document.createElement("canvas");
+
+    canvas.style.width = "100%";
+    canvas.style.height = "auto";
+    canvas.style.display = "block";
+
+    await nouveauMoteur.renderSlide(0, canvas, 1280);
+
+    // Libérer l'ancien document de cet onglet
+    const ancienSupport = documentsSupports[supportId];
+
+    if (ancienSupport) {
+
+      if (ancienSupport.document) {
+        ancienSupport.document.destroy();
+      }
+
+      if (ancienSupport.moteur) {
+        ancienSupport.moteur.destroy();
+      }
+
+    }
+
+    // Enregistrer le PowerPoint reçu
+    documentsSupports[supportId] = {
+      type: "pptx",
+      moteur: nouveauMoteur,
+      diapositive: 1,
+      nom: vraiNom
+    };
+
+    // Afficher si l'étudiant est sur le bon onglet
+    if (ongletActif === supportId) {
+
+      const conteneur = document.getElementById("conteneurDocumentSupport");
+
+      conteneur.innerHTML = "";
+      conteneur.appendChild(canvas);
+
+      document.getElementById("informationsSupport").textContent =
+        vraiNom + " — Diapositive 1 / " + nouveauMoteur.slideCount;
+
+    }
+
+    console.log("PowerPoint reçu et chargé :", vraiNom);
+
+  } catch (erreur) {
+
+    console.error("Erreur de réception du PowerPoint :", erreur);
+
+    if (nouveauMoteur) {
+      nouveauMoteur.destroy();
+    }
+
+  }
+
+});
+  
 }
       
       await salle.connect(urlLiveKit, jeton);
@@ -1697,8 +1902,7 @@ function recevoirDonnees(payload, participant) {
 
   afficherOnglets();
 }
-
-    
+// SYNCHRONISATION DU CHANGEMENT D'ONGLET
 if (donnees.type === "selection_onglet") {
 
   ongletActif = donnees.ongletActif;
@@ -1714,9 +1918,88 @@ if (donnees.type === "selection_onglet") {
     zoneTableauBlanc.style.display = "none";
     zoneSupports.style.display = "block";
 
+    // Récupérer le document enregistré dans cet onglet
+    const documentEnregistre = documentsSupports[ongletActif];
+
+    if (documentEnregistre) {
+
+      if (documentEnregistre.type === "pptx") {
+
+        afficherDiapositivePowerPoint(
+          documentEnregistre.diapositive,
+          ongletActif
+        );
+
+      } else if (documentEnregistre.document) {
+
+        afficherPageSupport(documentEnregistre.page);
+
+      }
+
+    } else {
+
+      document.getElementById("conteneurDocumentSupport").innerHTML = "";
+
+      document.getElementById("informationsSupport").textContent = "";
+
+    }
+
   }
 
   afficherOnglets();
+
+}
+// SYNCHRONISATION DES DIAPOSITIVES POWERPOINT
+if (donnees.type === "selection_diapositive") {
+
+  const support = documentsSupports[donnees.supportId];
+
+  if (support && support.type === "pptx") {
+
+    // Mémoriser la diapositive reçue
+    support.diapositive = donnees.diapositive;
+
+    // Afficher uniquement si cet onglet est actif
+    if (ongletActif === donnees.supportId) {
+
+      afficherDiapositivePowerPoint(
+        donnees.diapositive,
+        donnees.supportId
+      );
+
+    }
+
+    console.log(
+      "Diapositive synchronisée :",
+      donnees.diapositive
+    );
+
+  }
+
+}
+    // SYNCHRONISATION DES PAGES PDF
+if (donnees.type === "selection_page") {
+
+  const support = documentsSupports[donnees.supportId];
+
+  if (support && support.document) {
+
+    // Mémoriser la page même si l'onglet n'est pas actif
+    support.page = donnees.page;
+
+    // Afficher uniquement si cet onglet est actif
+    if (ongletActif === donnees.supportId) {
+
+      afficherPageSupport(donnees.page).catch(function(erreur) {
+        console.error("Erreur synchronisation page PDF :", erreur);
+      });
+
+    }
+
+    console.log("Page PDF synchronisée :", donnees.page);
+
+  }
+
 }
     
     if (donnees.type === "debut") {
