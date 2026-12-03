@@ -2940,6 +2940,26 @@ function recevoirDonnees(payload, participant) {
 
     const texte = new TextDecoder().decode(payload);
     const donnees = JSON.parse(texte);
+// RECEVOIR LA POSITION DU CURSEUR DU PROFESSEUR
+if (donnees.type === "curseur_tableau") {
+
+  if (roleUtilisateur === "ETUDIANT") {
+
+    const rectangle = tableauCanvas.getBoundingClientRect();
+
+    curseurProfTableau.style.left =
+      (donnees.x * rectangle.width) + "px";
+
+    curseurProfTableau.style.top =
+      (donnees.y * rectangle.height) + "px";
+
+    curseurProfTableau.style.display = "flex";
+
+  }
+
+  return;
+}
+    
 
     if (donnees.type === "ajouter_onglet") {
 
@@ -3208,11 +3228,17 @@ tableauCanvas.addEventListener("pointerleave", terminerDessin);
   // CURSEUR VISUEL DU PROFESSEUR SUR LE TABLEAU
 const curseurProfTableau = document.getElementById("curseurProfTableau");
 
+// LIMITER LA FRÉQUENCE D'ENVOI DU CURSEUR
+let dernierEnvoiCurseurTableau = 0;
+
 tableauCanvas.addEventListener("pointermove", function(e) {
 
   if (roleUtilisateur !== "PROFESSEUR") return;
 
   const rectangle = tableauCanvas.getBoundingClientRect();
+
+  const x = (e.clientX - rectangle.left) / rectangle.width;
+  const y = (e.clientY - rectangle.top) / rectangle.height;
 
   curseurProfTableau.style.left =
     (e.clientX - rectangle.left) + "px";
@@ -3222,6 +3248,25 @@ tableauCanvas.addEventListener("pointermove", function(e) {
 
   curseurProfTableau.style.display = "flex";
 
+  // Envoyer la position aux étudiants toutes les 50 ms
+  const maintenant = Date.now();
+
+  if (maintenant - dernierEnvoiCurseurTableau >= 50) {
+
+    dernierEnvoiCurseurTableau = maintenant;
+
+    envoyerDonneesTableau({
+      type: "curseur_tableau",
+      x: x,
+      y: y
+    });
+
+  }
+
+});
+
+tableauCanvas.addEventListener("pointerleave", function() {
+  curseurProfTableau.style.display = "none";
 });
 
 tableauCanvas.addEventListener("pointerleave", function() {
