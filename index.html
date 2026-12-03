@@ -901,6 +901,98 @@ async function afficherDocumentWord(fichier, idSupport) {
     }
   );
 
+    // ZONE DU CURSEUR PROFESSEUR SUR WORD
+  const zoneCurseurWord = document.createElement("div");
+
+  zoneCurseurWord.id = "zoneCurseurWord";
+  zoneCurseurWord.style.position = "relative";
+  zoneCurseurWord.style.width = "100%";
+
+  // Déplacer les pages Word dans la nouvelle zone
+  while (conteneur.firstChild) {
+    zoneCurseurWord.appendChild(conteneur.firstChild);
+  }
+
+  // Créer le curseur du professeur
+  const curseurProfWord = document.createElement("div");
+
+  curseurProfWord.id = "curseurProfWord";
+  curseurProfWord.innerHTML = `
+    <span></span>
+    <strong>PROFESSEUR</strong>
+  `;
+
+  curseurProfWord.style.display = "none";
+  curseurProfWord.style.position = "absolute";
+  curseurProfWord.style.zIndex = "100";
+  curseurProfWord.style.pointerEvents = "none";
+  curseurProfWord.style.alignItems = "center";
+  curseurProfWord.style.gap = "5px";
+
+  const pointWord = curseurProfWord.querySelector("span");
+
+  pointWord.style.width = "13px";
+  pointWord.style.height = "13px";
+  pointWord.style.background = "#ef2222";
+  pointWord.style.border = "2px solid white";
+  pointWord.style.borderRadius = "50%";
+  pointWord.style.boxShadow = "0 0 3px #000";
+
+  const etiquetteWord = curseurProfWord.querySelector("strong");
+
+  etiquetteWord.style.background = "#ef2222";
+  etiquetteWord.style.color = "white";
+  etiquetteWord.style.padding = "3px 6px";
+  etiquetteWord.style.borderRadius = "4px";
+  etiquetteWord.style.fontSize = "10px";
+  etiquetteWord.style.whiteSpace = "nowrap";
+
+  zoneCurseurWord.appendChild(curseurProfWord);
+  conteneur.appendChild(zoneCurseurWord);
+
+  // SUIVI DU CURSEUR DU PROFESSEUR SUR WORD
+let dernierEnvoiCurseurWord = 0;
+
+zoneCurseurWord.addEventListener("pointermove", function(e) {
+
+  if (roleUtilisateur !== "PROFESSEUR") return;
+
+  const rectangle = zoneCurseurWord.getBoundingClientRect();
+
+  if (!rectangle.width || !rectangle.height) return;
+
+  const x = (e.clientX - rectangle.left) / rectangle.width;
+  const y = (e.clientY - rectangle.top) / rectangle.height;
+
+  curseurProfWord.style.left = (x * zoneCurseurWord.offsetWidth) + "px";
+  curseurProfWord.style.top = (y * zoneCurseurWord.offsetHeight) + "px";
+  curseurProfWord.style.display = "flex";
+
+  const maintenant = Date.now();
+
+  if (maintenant - dernierEnvoiCurseurWord >= 50) {
+    dernierEnvoiCurseurWord = maintenant;
+
+    envoyerDonneesTableau({
+      type: "curseur_word",
+      x: x,
+      y: y
+    });
+  }
+
+});
+
+zoneCurseurWord.addEventListener("pointerleave", function() {
+
+  curseurProfWord.style.display = "none";
+
+  envoyerDonneesTableau({
+    type: "curseur_word",
+    visible: false
+  });
+
+});
+
   informations.textContent =
     fichier.name || "Document Word";
 
@@ -3193,6 +3285,41 @@ if (donnees.type === "curseur_pdf") {
   return;
 }
 
+// RECEVOIR LE CURSEUR DU PROFESSEUR SUR WORD
+if (donnees.type === "curseur_word") {
+
+  if (roleUtilisateur === "ETUDIANT") {
+
+    const zone = document.getElementById("zoneCurseurWord");
+    const curseur = document.getElementById("curseurProfWord");
+
+    if (zone && curseur) {
+
+      if (donnees.visible === false) {
+
+        curseur.style.display = "none";
+
+      } else {
+
+        const rectangle = zone.getBoundingClientRect();
+
+        curseur.style.left =
+          (donnees.x * zone.offsetWidth) + "px";
+
+        curseur.style.top =
+          (donnees.y * zone.offsetHeight) + "px";
+
+        curseur.style.display = "flex";
+
+      }
+
+    }
+
+  }
+
+  return;
+}
+    
     if (donnees.type === "ajouter_onglet") {
 
   const existe = supports.some(function(s) {
