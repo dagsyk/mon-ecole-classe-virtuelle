@@ -1062,9 +1062,52 @@ function couleurExcel(couleur) {
 
     const nombreColonnes = feuille.columnCount;
 
+    // Convertir le numéro d'une colonne en lettre Excel (A, B, C... AA, AB...)
+function obtenirLettreColonne(numero) {
+  let lettre = "";
+
+  while (numero > 0) {
+    const reste = (numero - 1) % 26;
+    lettre = String.fromCharCode(65 + reste) + lettre;
+    numero = Math.floor((numero - 1) / 26);
+  }
+
+  return lettre;
+}
+
+// Créer la ligne des en-têtes de colonnes
+let ligneEntetes = "<tr>";
+ligneEntetes += '<th style="background:#e5e7eb; border:1px solid #bfc5cc; min-width:45px;"></th>';
+
+for (let col = 1; col <= nombreColonnes; col++) {
+  ligneEntetes += `
+    <th style="
+      background:#e5e7eb;
+      border:1px solid #bfc5cc;
+      padding:5px 10px;
+      text-align:center;
+      font-weight:bold;
+    ">${obtenirLettreColonne(col)}</th>
+  `;
+}
+
+ligneEntetes += "</tr>";
+    
+    tableau.innerHTML = ligneEntetes;
+
     feuille.eachRow({ includeEmpty: true }, function(ligne, numeroLigne) {
 
       const tr = document.createElement("tr");
+      // Numéro de ligne Excel
+const thNumero = document.createElement("th");
+thNumero.textContent = numeroLigne;
+thNumero.style.backgroundColor = "#e5e7eb";
+thNumero.style.border = "1px solid #bfc5cc";
+thNumero.style.padding = "6px 8px";
+thNumero.style.textAlign = "center";
+thNumero.style.fontWeight = "bold";
+
+tr.appendChild(thNumero);
 
       if (ligne.height) {
         tr.style.height = (ligne.height * 1.333) + "px";
@@ -1078,6 +1121,9 @@ function couleurExcel(couleur) {
 
         const cellule = ligne.getCell(numeroColonne);
         const td = document.createElement("td");
+        // Bordures par défaut pour afficher la grille Excel
+        td.style.border = "1px solid #d1d5db";
+        td.style.boxSizing = "border-box";
 
         const valeur = valeurCellule(cellule);
 
