@@ -771,11 +771,103 @@ async function afficherDiapositivePowerPoint(numeroDiapositive, idSupport) {
 
   if (ongletActif !== idSupport) return;
 
-  conteneur.innerHTML = "";
-  conteneur.appendChild(canvas);
+ conteneur.innerHTML = "";
 
-  support.diapositive = numeroDiapositive;
+// Préparer la zone du curseur PowerPoint
+const zoneCurseurPPT = document.createElement("div");
 
+zoneCurseurPPT.id = "zoneCurseurPPT";
+zoneCurseurPPT.style.position = "relative";
+zoneCurseurPPT.style.width = "100%";
+zoneCurseurPPT.style.display = "inline-block";
+
+zoneCurseurPPT.appendChild(canvas);
+
+// Créer le curseur du professeur
+const curseurProfPPT = document.createElement("div");
+
+curseurProfPPT.id = "curseurProfPPT";
+curseurProfPPT.innerHTML = `
+  <span></span>
+  <strong>PROFESSEUR</strong>
+`;
+
+curseurProfPPT.style.display = "none";
+curseurProfPPT.style.position = "absolute";
+curseurProfPPT.style.zIndex = "100";
+curseurProfPPT.style.pointerEvents = "none";
+curseurProfPPT.style.alignItems = "center";
+curseurProfPPT.style.gap = "5px";
+
+const pointPPT = curseurProfPPT.querySelector("span");
+
+pointPPT.style.width = "13px";
+pointPPT.style.height = "13px";
+pointPPT.style.background = "#ef2222";
+pointPPT.style.border = "2px solid white";
+pointPPT.style.borderRadius = "50%";
+pointPPT.style.boxShadow = "0 0 3px #000";
+
+const etiquettePPT = curseurProfPPT.querySelector("strong");
+
+etiquettePPT.style.background = "#ef2222";
+etiquettePPT.style.color = "white";
+etiquettePPT.style.padding = "3px 6px";
+etiquettePPT.style.borderRadius = "4px";
+etiquettePPT.style.fontSize = "10px";
+etiquettePPT.style.whiteSpace = "nowrap";
+
+zoneCurseurPPT.appendChild(curseurProfPPT);
+
+conteneur.appendChild(zoneCurseurPPT);
+  
+// SUIVI DU CURSEUR DU PROFESSEUR SUR POWERPOINT
+let dernierEnvoiCurseurPPT = 0;
+
+canvas.addEventListener("pointermove", function(e) {
+
+  if (roleUtilisateur !== "PROFESSEUR") return;
+
+  const rectangle = canvas.getBoundingClientRect();
+
+  const x = (e.clientX - rectangle.left) / rectangle.width;
+  const y = (e.clientY - rectangle.top) / rectangle.height;
+
+  curseurProfPPT.style.left =
+    (x * canvas.offsetWidth) + "px";
+
+  curseurProfPPT.style.top =
+    (y * canvas.offsetHeight) + "px";
+
+  curseurProfPPT.style.display = "flex";
+
+  const maintenant = Date.now();
+
+  if (maintenant - dernierEnvoiCurseurPPT >= 50) {
+
+    dernierEnvoiCurseurPPT = maintenant;
+
+    envoyerDonneesTableau({
+      type: "curseur_ppt",
+      x: x,
+      y: y
+    });
+
+  }
+
+});
+
+canvas.addEventListener("pointerleave", function() {
+
+  curseurProfPPT.style.display = "none";
+
+  envoyerDonneesTableau({
+    type: "curseur_ppt",
+    visible: false
+  });
+
+});
+support.diapositive = numeroDiapositive;
   document.getElementById("informationsSupport").textContent =
     support.nom + " — Diapositive " + numeroDiapositive + " / " + support.moteur.slideCount;
 }
@@ -3076,6 +3168,28 @@ if (donnees.type === "curseur_pdf") {
 
   }
 
+  return;
+}
+
+    if (donnees.type === "curseur_ppt") {
+  if (roleUtilisateur === "ETUDIANT") {
+    const zone = document.getElementById("zoneCurseurPPT");
+    const curseur = document.getElementById("curseurProfPPT");
+
+    if (zone && curseur) {
+      if (donnees.visible === false) {
+        curseur.style.display = "none";
+      } else {
+        const canvasPPT = zone.querySelector("canvas");
+
+        if (canvasPPT) {
+          curseur.style.left = (donnees.x * canvasPPT.offsetWidth) + "px";
+          curseur.style.top = (donnees.y * canvasPPT.offsetHeight) + "px";
+          curseur.style.display = "flex";
+        }
+      }
+    }
+  }
   return;
 }
 
