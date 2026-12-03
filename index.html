@@ -659,15 +659,95 @@ async function afficherPageSupport(numeroPage) {
 
   canvas.style.maxWidth = "100%";
   canvas.style.height = "auto";
+conteneur.innerHTML = "";
 
-  conteneur.innerHTML = "";
-  conteneur.appendChild(canvas);
+const zoneCurseurPDF = document.createElement("div");
 
+zoneCurseurPDF.id = "zoneCurseurPDF";
+
+zoneCurseurPDF.style.position = "relative";
+zoneCurseurPDF.style.display = "inline-block";
+zoneCurseurPDF.style.maxWidth = "100%";
+
+zoneCurseurPDF.appendChild(canvas);
+
+const curseurProfPDF = document.createElement("div");
+
+curseurProfPDF.id = "curseurProfPDF";
+curseurProfPDF.innerHTML = `
+  <span></span>
+  <strong>PROFESSEUR</strong>
+`;
+
+curseurProfPDF.style.display = "none";
+curseurProfPDF.style.position = "absolute";
+curseurProfPDF.style.zIndex = "100";
+curseurProfPDF.style.pointerEvents = "none";
+curseurProfPDF.style.alignItems = "center";
+curseurProfPDF.style.gap = "5px";
+
+const pointPDF = curseurProfPDF.querySelector("span");
+
+pointPDF.style.width = "13px";
+pointPDF.style.height = "13px";
+pointPDF.style.background = "#ef2222";
+pointPDF.style.border = "2px solid white";
+pointPDF.style.borderRadius = "50%";
+pointPDF.style.boxShadow = "0 0 3px #000";
+
+const etiquettePDF = curseurProfPDF.querySelector("strong");
+
+etiquettePDF.style.background = "#ef2222";
+etiquettePDF.style.color = "white";
+etiquettePDF.style.padding = "3px 6px";
+etiquettePDF.style.borderRadius = "4px";
+etiquettePDF.style.fontSize = "10px";
+etiquettePDF.style.whiteSpace = "nowrap";
+
+zoneCurseurPDF.appendChild(curseurProfPDF);
+
+conteneur.appendChild(zoneCurseurPDF);
   await page.render({
     canvasContext: contexte,
     viewport: viewport
   }).promise;
 
+// SUIVI DU CURSEUR DU PROFESSEUR SUR LE PDF
+canvas.addEventListener("pointermove", function(e) {
+
+  if (roleUtilisateur !== "PROFESSEUR") return;
+
+  const rectangle = canvas.getBoundingClientRect();
+
+  const x = (e.clientX - rectangle.left) / rectangle.width;
+  const y = (e.clientY - rectangle.top) / rectangle.height;
+
+  curseurProfPDF.style.left =
+    (x * canvas.offsetWidth) + "px";
+
+  curseurProfPDF.style.top =
+    (y * canvas.offsetHeight) + "px";
+
+  curseurProfPDF.style.display = "flex";
+
+  envoyerDonneesTableau({
+    type: "curseur_pdf",
+    x: x,
+    y: y
+  });
+
+});
+
+canvas.addEventListener("pointerleave", function() {
+  curseurProfPDF.style.display = "none";
+
+  envoyerDonneesTableau({
+    type: "curseur_pdf",
+    visible: false
+  });
+});
+
+  
   informations.textContent =
     "Page " + numeroPage + " / " + documentPDF.numPages;
 }
@@ -2959,7 +3039,45 @@ if (donnees.type === "curseur_tableau") {
 
   return;
 }
-    
+
+    // RECEVOIR LE CURSEUR DU PROFESSEUR SUR LE PDF
+if (donnees.type === "curseur_pdf") {
+
+  if (roleUtilisateur === "ETUDIANT") {
+
+    const zone = document.getElementById("zoneCurseurPDF");
+    const curseur = document.getElementById("curseurProfPDF");
+
+    if (zone && curseur) {
+
+      if (donnees.visible === false) {
+
+        curseur.style.display = "none";
+
+      } else {
+
+        const canvasPDF = zone.querySelector("canvas");
+
+        if (canvasPDF) {
+
+          curseur.style.left =
+            (donnees.x * canvasPDF.offsetWidth) + "px";
+
+          curseur.style.top =
+            (donnees.y * canvasPDF.offsetHeight) + "px";
+
+          curseur.style.display = "flex";
+
+        }
+
+      }
+
+    }
+
+  }
+
+  return;
+}
 
     if (donnees.type === "ajouter_onglet") {
 
