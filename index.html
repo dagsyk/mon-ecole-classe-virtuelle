@@ -342,6 +342,40 @@ footer {
   cursor: crosshair;
 }
 
+
+  #conteneurCurseurTableau {
+  position: relative;
+  width: 100%;
+}
+
+#curseurProfTableau {
+  display: none;
+  position: absolute;
+  z-index: 100;
+  pointer-events: none;
+  align-items: center;
+  gap: 5px;
+  transform: translate(-2px, -2px);
+}
+
+#curseurProfTableau span {
+  display: block;
+  width: 13px;
+  height: 13px;
+  background: #ef2222;
+  border: 2px solid white;
+  border-radius: 50%;
+  box-shadow: 0 0 3px #000;
+}
+
+#curseurProfTableau strong {
+  background: #ef2222;
+  color: white;
+  padding: 3px 6px;
+  border-radius: 4px;
+  font-size: 10px;
+  white-space: nowrap;
+}
   
 </style>
 
@@ -431,7 +465,16 @@ footer {
     </button>
   </div>
 
+<div id="conteneurCurseurTableau">
+
   <canvas id="tableauCanvas"></canvas>
+
+  <div id="curseurProfTableau">
+    <span></span>
+    <strong>PROFESSEUR</strong>
+  </div>
+
+</div>
 
 </div>
           <div id="zoneSupports" style="display:none; min-height:450px; background:white; padding:15px;">
@@ -3160,6 +3203,29 @@ tableauCanvas.addEventListener("pointermove", dessiner);
 tableauCanvas.addEventListener("pointerup", terminerDessin);
 tableauCanvas.addEventListener("pointercancel", terminerDessin);
 tableauCanvas.addEventListener("pointerleave", terminerDessin);
+
+  // CURSEUR VISUEL DU PROFESSEUR SUR LE TABLEAU
+const curseurProfTableau = document.getElementById("curseurProfTableau");
+
+tableauCanvas.addEventListener("pointermove", function(e) {
+
+  if (roleUtilisateur !== "PROFESSEUR") return;
+
+  const rectangle = tableauCanvas.getBoundingClientRect();
+
+  curseurProfTableau.style.left =
+    (e.clientX - rectangle.left) + "px";
+
+  curseurProfTableau.style.top =
+    (e.clientY - rectangle.top) + "px";
+
+  curseurProfTableau.style.display = "flex";
+
+});
+
+tableauCanvas.addEventListener("pointerleave", function() {
+  curseurProfTableau.style.display = "none";
+});
 
 outilCrayon.addEventListener("click", function() {
   outilActif = "crayon";
