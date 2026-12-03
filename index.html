@@ -917,7 +917,7 @@ async function afficherDocumentExcel(fichier, idSupport) {
     // Dimensions des colonnes
     const largeurs = {};
 
-    feuille.columns.forEach(function(colonne, index) {
+ (feuille.columns || []).forEach(function(colonne, index) {
       largeurs[index + 1] = colonne.width || 12;
     });
 
