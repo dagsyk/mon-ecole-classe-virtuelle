@@ -1343,6 +1343,7 @@ bloc.style.display =
   feuille.name === feuilleInitiale ? "block" : "none";
 bloc.style.marginBottom = "35px";
 bloc.style.overflowX = "auto";
+  bloc.style.position = "relative";
 
 // Créer le bouton de la feuille Excel
 const boutonFeuille = document.createElement("button");
@@ -1640,9 +1641,95 @@ if (aUnFond) {
       tableau.appendChild(tr);
     });
 
-    bloc.appendChild(tableau);
-    conteneur.appendChild(bloc);
+  bloc.appendChild(tableau);
 
+// CRÉER LE CURSEUR DU PROFESSEUR SUR EXCEL
+const curseurProfExcel = document.createElement("div");
+
+curseurProfExcel.id = "curseurProfExcel_" + feuille.name;
+
+curseurProfExcel.innerHTML = `
+  <span></span>
+  <strong>PROFESSEUR</strong>
+`;
+
+curseurProfExcel.style.display = "none";
+curseurProfExcel.style.position = "absolute";
+curseurProfExcel.style.zIndex = "100";
+curseurProfExcel.style.pointerEvents = "none";
+curseurProfExcel.style.alignItems = "center";
+curseurProfExcel.style.gap = "5px";
+
+const pointExcel = curseurProfExcel.querySelector("span");
+
+pointExcel.style.width = "13px";
+pointExcel.style.height = "13px";
+pointExcel.style.background = "#ef2222";
+pointExcel.style.border = "2px solid white";
+pointExcel.style.borderRadius = "50%";
+pointExcel.style.boxShadow = "0 0 3px #000";
+
+const etiquetteExcel = curseurProfExcel.querySelector("strong");
+
+etiquetteExcel.style.background = "#ef2222";
+etiquetteExcel.style.color = "white";
+etiquetteExcel.style.padding = "3px 6px";
+etiquetteExcel.style.borderRadius = "4px";
+etiquetteExcel.style.fontSize = "10px";
+etiquetteExcel.style.whiteSpace = "nowrap";
+
+bloc.appendChild(curseurProfExcel);
+
+  // SUIVI DU CURSEUR DU PROFESSEUR SUR EXCEL
+let dernierEnvoiCurseurExcel = 0;
+
+bloc.addEventListener("pointermove", function(e) {
+
+  if (roleUtilisateur !== "PROFESSEUR") return;
+
+  const rectangle = bloc.getBoundingClientRect();
+
+  if (!rectangle.width || !rectangle.height) return;
+
+  const x = (e.clientX - rectangle.left) / rectangle.width;
+  const y = (e.clientY - rectangle.top) / rectangle.height;
+
+  curseurProfExcel.style.left = (x * bloc.offsetWidth) + "px";
+  curseurProfExcel.style.top = (y * bloc.offsetHeight) + "px";
+  curseurProfExcel.style.display = "flex";
+
+  const maintenant = Date.now();
+
+  if (maintenant - dernierEnvoiCurseurExcel >= 50) {
+
+    dernierEnvoiCurseurExcel = maintenant;
+
+    envoyerDonneesTableau({
+      type: "curseur_excel",
+      supportId: idSupport,
+      feuille: feuille.name,
+      x: x,
+      y: y
+    });
+
+  }
+
+});
+
+bloc.addEventListener("pointerleave", function() {
+
+  curseurProfExcel.style.display = "none";
+
+  envoyerDonneesTableau({
+    type: "curseur_excel",
+    supportId: idSupport,
+    feuille: feuille.name,
+    visible: false
+  });
+
+});
+
+conteneur.appendChild(bloc);
   });
 
   informations.textContent = fichier.name;
@@ -3310,6 +3397,52 @@ if (donnees.type === "curseur_word") {
           (donnees.y * zone.offsetHeight) + "px";
 
         curseur.style.display = "flex";
+
+      }
+
+    }
+
+  }
+
+  return;
+}
+
+    // RECEVOIR LE CURSEUR DU PROFESSEUR SUR EXCEL
+if (donnees.type === "curseur_excel") {
+
+  if (roleUtilisateur === "ETUDIANT") {
+
+    if (donnees.supportId !== ongletActif) return;
+
+    const blocExcel = Array.from(
+      document.querySelectorAll("[data-feuille-excel]")
+    ).find(function(bloc) {
+      return bloc.dataset.feuilleExcel === donnees.feuille;
+    });
+
+    if (blocExcel) {
+
+      const curseur = document.getElementById(
+        "curseurProfExcel_" + donnees.feuille
+      );
+
+      if (curseur) {
+
+        if (donnees.visible === false) {
+
+          curseur.style.display = "none";
+
+        } else {
+
+          curseur.style.left =
+            (donnees.x * blocExcel.offsetWidth) + "px";
+
+          curseur.style.top =
+            (donnees.y * blocExcel.offsetHeight) + "px";
+
+          curseur.style.display = "flex";
+
+        }
 
       }
 
