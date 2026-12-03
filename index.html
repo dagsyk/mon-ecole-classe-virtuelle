@@ -1390,6 +1390,48 @@ document.getElementById("fichierSupportXLSX").addEventListener("change", async f
 
     console.log("Document Excel enregistré :", idSupport);
 
+    // ENVOYER LE FICHIER EXCEL AUX ÉTUDIANTS
+if (salle && salle.state === "connected") {
+
+  try {
+
+    const fichierAvecIdentifiant = new File(
+      [fichier],
+      idSupport + "__" + fichier.name,
+      {
+        type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+      }
+    );
+
+    await salle.localParticipant.sendFile(
+      fichierAvecIdentifiant,
+      {
+        topic: "xlsx-support",
+        onProgress: (progress) => {
+          console.log(
+            "PROGRESSION ENVOI EXCEL :",
+            Math.round(progress * 100) + "%"
+          );
+        }
+      }
+    );
+
+    console.log("FICHIER EXCEL ENVOYÉ AUX ÉTUDIANTS :", fichier.name);
+
+  } catch (erreurEnvoi) {
+
+    console.error("Erreur d'envoi Excel :", erreurEnvoi);
+
+    alert("Le fichier Excel est affiché chez vous, mais son envoi aux étudiants a échoué.");
+
+  }
+
+} else {
+
+  alert("La salle LiveKit n'est pas connectée. Le fichier Excel n'a pas été envoyé.");
+
+}
+
   } catch (erreur) {
 
     console.error("Erreur d'importation Excel :", erreur);
@@ -1892,6 +1934,78 @@ salle.registerByteStreamHandler("docx-support", async function(reader, participa
   } catch (erreur) {
 
     console.error("Erreur de réception du document Word :", erreur);
+
+  }
+
+});
+
+// RÉCEPTION DES FICHIERS EXCEL ENVOYÉS PAR LE PROFESSEUR
+salle.registerByteStreamHandler("xlsx-support", async function(reader, participantInfo) {
+
+  try {
+
+    const info = reader.info;
+    const nomFichier = info.name;
+
+    console.log("Réception du document Excel :", nomFichier);
+    console.log("Envoyé par :", participantInfo.identity);
+
+    const separateur = nomFichier.indexOf("__");
+
+    if (separateur === -1) {
+      console.error("Identifiant du support Excel introuvable.");
+      return;
+    }
+
+    const supportId = nomFichier.substring(0, separateur);
+    const vraiNom = nomFichier.substring(separateur + 2);
+
+    // Récupérer les morceaux du fichier
+    const morceaux = [];
+
+    for await (const morceau of reader) {
+      morceaux.push(morceau);
+    }
+
+    // Reconstruire le fichier
+    const tailleTotale = morceaux.reduce(
+      (total, morceau) => total + morceau.length, 0
+    );
+
+    const octets = new Uint8Array(tailleTotale);
+    let position = 0;
+
+    morceaux.forEach(function(morceau) {
+      octets.set(morceau, position);
+      position += morceau.length;
+    });
+
+    // Reconstituer le fichier Excel
+    const fichierExcel = new File(
+      [octets],
+      vraiNom,
+      {
+        type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+      }
+    );
+
+    // Enregistrer le document Excel reçu
+    documentsSupports[supportId] = {
+      type: "xlsx",
+      fichier: fichierExcel,
+      nom: vraiNom
+    };
+
+    // Afficher le document si l'étudiant est sur le bon onglet
+    if (ongletActif === supportId) {
+      await afficherDocumentExcel(fichierExcel, supportId);
+    }
+
+    console.log("Document Excel reçu et chargé :", vraiNom);
+
+  } catch (erreur) {
+
+    console.error("Erreur de réception du document Excel :", erreur);
 
   }
 
@@ -2536,6 +2650,14 @@ if (donnees.type === "selection_onglet") {
       ongletActif
     );
 
+} else if (documentEnregistre.type === "xlsx") {
+
+  afficherDocumentExcel(
+    documentEnregistre.fichier,
+    ongletActif
+  );
+
+    
   } else if (documentEnregistre.document) {
 
     afficherPageSupport(documentEnregistre.page);
