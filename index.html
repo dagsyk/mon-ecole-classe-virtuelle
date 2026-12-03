@@ -1121,6 +1121,29 @@ tr.appendChild(thNumero);
 
         const cellule = ligne.getCell(numeroColonne);
         const td = document.createElement("td");
+// Identifier la cellule Excel
+td.dataset.ligne = numeroLigne;
+td.dataset.colonne = numeroColonne;
+td.dataset.feuille = feuille.name;
+
+        // Sélection d'une cellule par le professeur
+td.addEventListener("click", function() {
+
+  if (roleUtilisateur !== "PROFESSEUR") return;
+
+  const selection = {
+    type: "selection_cellule_excel",
+    supportId: idSupport,
+    feuille: feuille.name,
+    ligne: numeroLigne,
+    colonne: numeroColonne
+  };
+
+  appliquerSelectionCelluleExcel(selection);
+  envoyerDonneesTableau(selection);
+
+});
+        
         // Bordures par défaut pour afficher la grille Excel
         td.style.border = "1px solid #d1d5db";
         td.style.boxSizing = "border-box";
@@ -2744,6 +2767,41 @@ function terminerDessin() {
     type: "fin"
   });
 }
+
+  // AFFICHER LA CELLULE EXCEL SÉLECTIONNÉE
+function appliquerSelectionCelluleExcel(donnees) {
+
+  // Vérifier que le bon onglet est actif
+  if (ongletActif !== donnees.supportId) return;
+
+  const conteneur = document.getElementById("conteneurDocumentSupport");
+
+  if (!conteneur) return;
+
+  // Retirer la sélection précédente
+  conteneur.querySelectorAll("td").forEach(function(td) {
+    td.style.outline = "";
+    td.style.outlineOffset = "";
+  });
+
+  // Retrouver la cellule sélectionnée
+  const cellule = Array.from(conteneur.querySelectorAll("td")).find(function(td) {
+
+    return (
+      td.dataset.feuille === donnees.feuille &&
+      td.dataset.ligne === String(donnees.ligne) &&
+      td.dataset.colonne === String(donnees.colonne)
+    );
+
+  });
+
+  // Mettre en évidence la cellule
+  if (cellule) {
+    cellule.style.outline = "3px solid #1976d2";
+    cellule.style.outlineOffset = "-3px";
+  }
+
+}
 // RECEVOIR LES DESSINS DU PROFESSEUR
 function recevoirDonnees(payload, participant) {
 
@@ -2896,6 +2954,13 @@ if (donnees.type === "selection_page") {
   }
 
 }
+// SYNCHRONISATION DE LA CELLULE EXCEL SÉLECTIONNÉE
+if (donnees.type === "selection_cellule_excel") {
+
+  appliquerSelectionCelluleExcel(donnees);
+
+}
+    
     
     if (donnees.type === "debut") {
 
