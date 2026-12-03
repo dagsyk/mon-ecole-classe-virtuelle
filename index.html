@@ -1006,11 +1006,92 @@ function couleurExcel(couleur) {
     return valeur;
   }
 
-  classeur.worksheets.forEach(function(feuille) {
+// BARRE DES ONGLETS DU CLASSEUR EXCEL
+const barreOngletsExcel = document.createElement("div");
 
-    const bloc = document.createElement("div");
-    bloc.style.marginBottom = "35px";
-    bloc.style.overflowX = "auto";
+barreOngletsExcel.style.display = "flex";
+barreOngletsExcel.style.gap = "5px";
+barreOngletsExcel.style.marginBottom = "15px";
+barreOngletsExcel.style.borderBottom = "2px solid #16834a";
+barreOngletsExcel.style.paddingBottom = "8px";
+barreOngletsExcel.style.flexWrap = "wrap";
+
+conteneur.appendChild(barreOngletsExcel);
+
+// Retrouver la dernière feuille choisie
+const supportExcel = documentsSupports[idSupport];
+
+const feuilleInitiale =
+  supportExcel && supportExcel.feuilleActive
+    ? supportExcel.feuilleActive
+    : classeur.worksheets[0].name;
+
+classeur.worksheets.forEach(function(feuille) {
+  
+  const bloc = document.createElement("div");
+
+bloc.dataset.feuilleExcel = feuille.name;
+  
+bloc.style.display =
+  feuille.name === feuilleInitiale ? "block" : "none";
+bloc.style.marginBottom = "35px";
+bloc.style.overflowX = "auto";
+
+// Créer le bouton de la feuille Excel
+const boutonFeuille = document.createElement("button");
+
+boutonFeuille.textContent = feuille.name;
+boutonFeuille.dataset.ongletFeuilleExcel = feuille.name;
+
+boutonFeuille.style.padding = "8px 16px";
+boutonFeuille.style.border = "1px solid #16834a";
+boutonFeuille.style.borderRadius = "6px";
+boutonFeuille.style.cursor = "pointer";
+boutonFeuille.style.fontWeight = "bold";
+
+  boutonFeuille.style.background =
+  feuille.name === feuilleInitiale ? "#16834a" : "#eeeeee";
+
+boutonFeuille.style.color =
+  feuille.name === feuilleInitiale ? "white" : "#333333";
+  
+// Changer de feuille
+boutonFeuille.addEventListener("click", function() {
+
+  if (roleUtilisateur !== "PROFESSEUR") return;
+
+  const supportExcel = documentsSupports[idSupport];
+
+if (supportExcel) {
+  supportExcel.feuilleActive = feuille.name;
+}
+
+  conteneur.querySelectorAll("[data-feuille-excel]").forEach(function(element) {
+    element.style.display = "none";
+  });
+
+  conteneur.querySelectorAll("[data-onglet-feuille-excel]").forEach(function(bouton) {
+    bouton.style.background = "#eeeeee";
+    bouton.style.color = "#333333";
+  });
+
+ bloc.style.display = "block";
+boutonFeuille.style.background = "#16834a";
+boutonFeuille.style.color = "white";
+
+// Informer les étudiants de la feuille sélectionnée
+const selection = {
+  type: "selection_feuille_excel",
+  supportId: idSupport,
+  feuille: feuille.name
+};
+
+envoyerDonneesTableau(selection);
+
+});
+
+barreOngletsExcel.appendChild(boutonFeuille);
+
 
     const titre = document.createElement("h3");
     titre.textContent = feuille.name;
@@ -2503,17 +2584,24 @@ if (roleUtilisateur === "PROFESSEUR") {
 
   if (documentEnregistre.type === "pptx") {
 
-    afficherDiapositivePowerPoint(
-      documentEnregistre.diapositive,
-      support.id
-    );
+  afficherDiapositivePowerPoint(
+    documentEnregistre.diapositive,
+    support.id
+  );
 
-  } else {
+} else if (documentEnregistre.type === "docx") {
 
-    afficherPageSupport(documentEnregistre.page);
+  afficherDocumentWord(documentEnregistre.fichier, support.id);
 
-  }
+} else if (documentEnregistre.type === "xlsx") {
 
+  afficherDocumentExcel(documentEnregistre.fichier, support.id);
+
+} else {
+
+  afficherPageSupport(documentEnregistre.page);
+
+}
 } else {
 
        if (roleUtilisateur === "PROFESSEUR") {
@@ -2960,6 +3048,42 @@ if (donnees.type === "selection_cellule_excel") {
   appliquerSelectionCelluleExcel(donnees);
 
 }
+
+    // SYNCHRONISATION DE LA FEUILLE EXCEL
+if (donnees.type === "selection_feuille_excel") {
+
+  const support = documentsSupports[donnees.supportId];
+
+  if (support) {
+    support.feuilleActive = donnees.feuille;
+  }
+
+  if (ongletActif === donnees.supportId) {
+
+    const conteneur = document.getElementById("conteneurDocumentSupport");
+
+    if (conteneur) {
+
+      conteneur.querySelectorAll("[data-feuille-excel]").forEach(function(bloc) {
+        bloc.style.display =
+          bloc.dataset.feuilleExcel === donnees.feuille ? "block" : "none";
+      });
+
+      conteneur.querySelectorAll("[data-onglet-feuille-excel]").forEach(function(bouton) {
+
+        const actif = bouton.dataset.ongletFeuilleExcel === donnees.feuille;
+
+        bouton.style.background = actif ? "#16834a" : "#eeeeee";
+        bouton.style.color = actif ? "white" : "#333333";
+
+      });
+
+    }
+
+  }
+
+}
+
     
     
     if (donnees.type === "debut") {
