@@ -1115,14 +1115,28 @@ function couleurExcel(couleur) {
           td.style.textDecoration = "underline";
         }
 
-        // Couleur de fond
-        if (cellule.fill && cellule.fill.type === "pattern") {
-          const fond = cellule.fill.fgColor;
+       // Couleur de fond et visibilité du texte
+const aUnFond =
+  cellule.fill &&
+  cellule.fill.type === "pattern" &&
+  cellule.fill.pattern !== "none" &&
+  cellule.fill.fgColor &&
+  (
+    cellule.fill.fgColor.theme !== undefined ||
+    cellule.fill.fgColor.argb ||
+    cellule.fill.fgColor.rgb
+  );
 
-          if (fond) {
-            td.style.backgroundColor = couleurExcel(fond);
-          }
-        }
+if (aUnFond) {
+  const fond = couleurExcel(cellule.fill.fgColor);
+
+  if (fond) {
+    td.style.backgroundColor = fond;
+  }
+} else {
+  // Sans fond coloré, afficher le texte en noir
+  td.style.color = "#000000";
+}
 
         // Alignement
         const alignement = cellule.alignment || {};
