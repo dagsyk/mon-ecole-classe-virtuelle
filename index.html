@@ -854,21 +854,134 @@ async function afficherDocumentExcel(fichier, idSupport) {
   conteneur.style.alignItems = "stretch";
   conteneur.style.justifyContent = "flex-start";
 
-  function couleurExcel(couleur) {
-    if (!couleur) return "";
+ 
+function couleurExcel(couleur) {
+  if (!couleur) return "";
 
-    let valeur = couleur.argb || couleur.rgb;
+  // Couleurs du thème Office du fichier Excel
+  const couleursTheme = [
+    "000000", // 0 - Noir
+    "FFFFFF", // 1 - Blanc
+    "44546A", // 2 - Gris foncé
+    "E7E6E6", // 3 - Gris clair
+    "5B9BD5", // 4 - Bleu
+    "ED7D31", // 5 - Orange
+    "A5A5A5", // 6 - Gris
+    "FFC000", // 7 - Jaune
+    "4472C4", // 8 - Bleu foncé
+    "70AD47", // 9 - Vert
+    "0563C1", // 10 - Lien
+    "954F72"  // 11 - Violet
+  ];
 
-    if (!valeur) return "";
+  let valeur = couleur.argb || couleur.rgb;
 
+  // Couleur RGB classique
+  if (valeur) {
     valeur = valeur.replace("#", "");
 
     if (valeur.length === 8) {
       valeur = valeur.substring(2);
     }
 
-    return "#" + valeur;
+    if (/^[0-9A-Fa-f]{6}$/.test(valeur)) {
+      return "#" + valeur;
+    }
   }
+
+  // Couleur de thème Excel
+  if (couleur.theme !== undefined &&
+      couleursTheme[couleur.theme]) {
+
+    let hex = couleursTheme[couleur.theme];
+
+    let r = parseInt(hex.substring(0, 2), 16);
+    let g = parseInt(hex.substring(2, 4), 16);
+    let b = parseInt(hex.substring(4, 6), 16);
+
+    const tint = couleur.tint || 0;
+
+    // Conversion RGB vers HSL
+    r /= 255;
+    g /= 255;
+    b /= 255;
+
+    const max = Math.max(r, g, b);
+    const min = Math.min(r, g, b);
+
+    let h = 0;
+    let s = 0;
+    let l = (max + min) / 2;
+
+    if (max !== min) {
+      const d = max - min;
+
+      s = l > 0.5
+        ? d / (2 - max - min)
+        : d / (max + min);
+
+      switch (max) {
+        case r:
+          h = (g - b) / d + (g < b ? 6 : 0);
+          break;
+        case g:
+          h = (b - r) / d + 2;
+          break;
+        case b:
+          h = (r - g) / d + 4;
+          break;
+      }
+
+      h /= 6;
+    }
+
+    // Appliquer l'éclaircissement ou l'assombrissement
+    if (tint < 0) {
+      l = l * (1 + tint);
+    } else {
+      l = l * (1 - tint) + tint;
+    }
+
+    function convertirRGB(p, q, t) {
+      if (t < 0) t += 1;
+      if (t > 1) t -= 1;
+
+      if (t < 1 / 6) return p + (q - p) * 6 * t;
+      if (t < 1 / 2) return q;
+      if (t < 2 / 3) return p + (q - p) * (2 / 3 - t) * 6;
+
+      return p;
+    }
+
+    let rouge, vert, bleu;
+
+    if (s === 0) {
+      rouge = vert = bleu = l;
+    } else {
+      const q = l < 0.5
+        ? l * (1 + s)
+        : l + s - l * s;
+
+      const p = 2 * l - q;
+
+      rouge = convertirRGB(p, q, h + 1 / 3);
+      vert = convertirRGB(p, q, h);
+      bleu = convertirRGB(p, q, h - 1 / 3);
+    }
+
+    const versHex = valeur =>
+      Math.round(valeur * 255)
+        .toString(16)
+        .padStart(2, "0");
+
+    return "#" +
+      versHex(rouge) +
+      versHex(vert) +
+      versHex(bleu);
+  }
+
+  return "";
+}
 
   function valeurCellule(cellule) {
     const valeur = cellule.value;
