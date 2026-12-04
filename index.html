@@ -786,6 +786,10 @@ async function afficherPageSupport(numeroPage) {
 
   const conteneur = document.getElementById("conteneurDocumentSupport");
   const informations = document.getElementById("informationsSupport");
+  // Utiliser le même comportement d'affichage que Word
+conteneur.style.display = "block";
+conteneur.style.padding = "20px";
+conteneur.style.overflow = "auto";
 
   if (numeroPage < 1 || numeroPage > documentPDF.numPages) return;
 
@@ -799,15 +803,11 @@ async function afficherPageSupport(numeroPage) {
 // Dimensions réelles de la page PDF
 const dimensionsPage = page.getViewport({ scale: 1 });
 
-// Espace disponible dans le cadre
-const largeurDisponible = conteneur.clientWidth - 20;
-const hauteurDisponible = conteneur.clientHeight - 20;
-
-// Adapter la page à la largeur ET à la hauteur
 const echelle = Math.min(
-  largeurDisponible / dimensionsPage.width,
-  hauteurDisponible / dimensionsPage.height
+  (conteneur.clientWidth - 40) / dimensionsPage.width,
+  1.5
 );
+
 
 const viewport = page.getViewport({ scale: echelle });
 
@@ -819,8 +819,9 @@ const viewport = page.getViewport({ scale: echelle });
   canvas.width = viewport.width;
   canvas.height = viewport.height;
 
-  canvas.style.maxWidth = "100%";
-  canvas.style.height = "auto";
+ canvas.style.width = "100%";
+canvas.style.height = "auto";
+canvas.style.display = "block";
 conteneur.innerHTML = "";
 
 const zoneCurseurPDF = document.createElement("div");
