@@ -571,13 +571,15 @@ footer {
   }
 
   /* Tableau à droite, depuis le haut */
-  .zone-tableau {
-    grid-column: 2;
-    grid-row: 1 / 3;
-    min-height: 0;
-    display: flex;
-    flex-direction: column;
-  }
+ .zone-tableau {
+  grid-column: 2;
+  grid-row: 1 / 3;
+  min-height: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
 
  #contenuTableau {
   flex: 1;
