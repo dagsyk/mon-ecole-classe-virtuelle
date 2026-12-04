@@ -627,6 +627,53 @@ footer {
 
 }
 
+  
+/* BOUTONS COMPACTS DES SUPPORTS */
+#barreSupports {
+  gap: 6px !important;
+}
+
+#commandesSupport {
+  gap: 5px !important;
+}
+
+#commandesSupport label {
+  width: 34px !important;
+  height: 34px !important;
+  font-size: 15px !important;
+}
+
+#commandesSupport button {
+  padding: 7px 9px !important;
+  font-size: 12px !important;
+  border-radius: 5px !important;
+}
+
+  
+/* COMMANDES DE LA SALLE */
+#commandes {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+#commandes button {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  font-size: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+}
+
+#btnQuitter {
+  background: #dc3545 !important;
+}
+
+
+
 </style>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
@@ -819,25 +866,28 @@ footer {
     </div>
 
     <!-- COMMANDES -->
-    <div id="commandes">
+   
+<!-- COMMANDES COMPACTES -->
+<div id="commandes">
 
-      <button id="btnMicro" disabled>
-        Activer le microphone
-      </button>
+  <button id="btnMicro" title="Activer le microphone" aria-label="Microphone" disabled>
+    🎙️
+  </button>
 
-      <button id="btnCamera" disabled>
-        Activer la caméra
-      </button>
+  <button id="btnCamera" title="Activer la caméra" aria-label="Caméra" disabled>
+    📷
+  </button>
 
-      <button id="btnPartage" disabled>
-        Partager mon écran
-      </button>
+  <button id="btnPartage" title="Partager mon écran" aria-label="Partager mon écran" disabled>
+    🖥️
+  </button>
 
-      <button id="btnQuitter" disabled>
-        Quitter le cours
-      </button>
+  <button id="btnQuitter" title="Quitter le cours" aria-label="Quitter le cours" disabled>
+    🚪
+  </button>
 
-    </div>
+</div>
+
 
   </section>
 </main>
@@ -3073,9 +3123,11 @@ document.getElementById("btnMicro").addEventListener("click", async function() {
     microActif = !microActif;
     await salle.localParticipant.setMicrophoneEnabled(microActif);
 
-    this.textContent = microActif
-      ? "Désactiver le microphone"
-      : "Activer le microphone";
+   this.textContent = microActif ? "🔇" : "🎙️";
+
+this.title = microActif
+  ? "Désactiver le microphone"
+  : "Activer le microphone";
 
   } catch (erreur) {
     microActif = false;
@@ -3126,9 +3178,11 @@ console.log("Participant local :", salle.localParticipant.identity);
       }
     }
 
-    this.textContent = cameraActive
-      ? "Désactiver la caméra"
-      : "Activer la caméra";
+    this.textContent = cameraActive ? "🚫" : "📷";
+
+this.title = cameraActive
+  ? "Désactiver la caméra"
+  : "Activer la caméra";
 
   } catch (erreur) {
     cameraActive = false;
@@ -3144,9 +3198,11 @@ document.getElementById("btnPartage").addEventListener("click", async function()
     partageActif = !partageActif;
     await salle.localParticipant.setScreenShareEnabled(partageActif);
 
-    this.textContent = partageActif
-      ? "Arrêter le partage"
-      : "Partager mon écran";
+   this.textContent = partageActif ? "⏹️" : "🖥️";
+
+this.title = partageActif
+  ? "Arrêter le partage"
+  : "Partager mon écran";
 
   } catch (erreur) {
     partageActif = false;
