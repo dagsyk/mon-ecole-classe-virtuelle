@@ -796,16 +796,22 @@ async function afficherPageSupport(numeroPage) {
   }
 
   const page = await documentPDF.getPage(numeroPage);
+// Dimensions réelles de la page PDF
+const dimensionsPage = page.getViewport({ scale: 1 });
 
- const dimensionsPage = page.getViewport({ scale: 1 });
+// Espace disponible dans le cadre
+const largeurDisponible = conteneur.clientWidth - 20;
+const hauteurDisponible = conteneur.clientHeight - 20;
 
+// Adapter la page à la largeur ET à la hauteur
 const echelle = Math.min(
-  conteneur.clientWidth / dimensionsPage.width,
-  conteneur.clientHeight / dimensionsPage.height,
-  1.5
+  largeurDisponible / dimensionsPage.width,
+  hauteurDisponible / dimensionsPage.height
 );
 
-  const viewport = page.getViewport({ scale: echelle });
+const viewport = page.getViewport({ scale: echelle });
+
+
 
   const canvas = document.createElement("canvas");
   const contexte = canvas.getContext("2d");
