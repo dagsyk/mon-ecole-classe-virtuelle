@@ -519,8 +519,7 @@ footer {
     display: block;
   }
 }
-
-  /* AJUSTEMENT DE LA ZONE DES SUPPORTS */
+/* AJUSTEMENT DE LA ZONE DES SUPPORTS PDF */
 #zoneSupports {
   min-height: 0 !important;
   height: 100%;
@@ -528,10 +527,12 @@ footer {
 
 #conteneurDocumentSupport {
   min-height: 0 !important;
-  height: 350px;
+  height: clamp(450px, 65vh, 700px) !important;
   overflow: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
-  
 </style>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
