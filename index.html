@@ -870,6 +870,27 @@ etiquettePDF.style.whiteSpace = "nowrap";
 zoneCurseurPDF.appendChild(curseurProfPDF);
 
 conteneur.appendChild(zoneCurseurPDF);
+
+  // SYNCHRONISER LE DEFILEMENT DU PDF
+if (roleUtilisateur === "PROFESSEUR") {
+
+  conteneur.onscroll = function() {
+
+    envoyerDonneesTableau({
+      type: "defilement_pdf",
+      supportId: ongletActif,
+      scrollTop: conteneur.scrollTop,
+      scrollLeft: conteneur.scrollLeft
+    });
+
+  };
+
+} else {
+
+  conteneur.onscroll = null;
+
+}
+  
   await page.render({
     canvasContext: contexte,
     viewport: viewport
@@ -3468,6 +3489,28 @@ if (donnees.type === "curseur_tableau") {
       (donnees.y * rectangle.height) + "px";
 
     curseurProfTableau.style.display = "flex";
+
+  }
+
+  return;
+}
+
+    // SYNCHRONISER LE DEFILEMENT DU PDF
+if (donnees.type === "defilement_pdf") {
+
+  if (
+    roleUtilisateur === "ETUDIANT" &&
+    donnees.supportId === ongletActif
+  ) {
+
+    const conteneur = document.getElementById("conteneurDocumentSupport");
+
+    if (conteneur) {
+
+      conteneur.scrollTop = donnees.scrollTop || 0;
+      conteneur.scrollLeft = donnees.scrollLeft || 0;
+
+    }
 
   }
 
