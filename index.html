@@ -537,13 +537,15 @@ footer {
 
 @media (min-width: 801px) {
 
-  #salle {
-    display: grid;
-    grid-template-columns: 280px minmax(0, 1fr);
-    grid-template-rows: auto minmax(0, 1fr) auto;
-    column-gap: 18px;
-    row-gap: 12px;
-  }
+ #salle {
+  display: grid;
+  height: calc(100vh - 95px);
+  min-height: 0;
+  grid-template-columns: 280px minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  column-gap: 18px;
+  row-gap: 12px;
+}
 
   /* L'en-tête du cours reste à gauche */
   .entete-cours {
