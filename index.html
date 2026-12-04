@@ -519,19 +519,32 @@ footer {
     display: block;
   }
 }
-/* AJUSTEMENT DE LA ZONE DES SUPPORTS PDF */
+/* AJUSTEMENT FINAL DE LA ZONE PDF */
 #zoneSupports {
   min-height: 0 !important;
   height: 100%;
+  overflow: hidden;
 }
 
 #conteneurDocumentSupport {
   min-height: 0 !important;
-  height: clamp(450px, 65vh, 700px) !important;
-  overflow: auto;
+  height: calc(100% - 140px) !important;
+  overflow: hidden;
   display: flex;
   align-items: center;
   justify-content: center;
+}
+
+#zoneCurseurPDF {
+  max-width: 100%;
+  max-height: 100%;
+}
+
+#conteneurDocumentSupport canvas {
+  display: block;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
 }
 </style>
 
