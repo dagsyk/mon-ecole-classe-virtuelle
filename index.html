@@ -579,17 +579,46 @@ footer {
     flex-direction: column;
   }
 
-  #contenuTableau {
-    flex: 1;
-    min-height: 0;
-    display: flex;
-    flex-direction: column;
-    overflow: auto;
-  }
+ #contenuTableau {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
 
-  #zoneTableauBlanc {
-    flex: 1;
-  }
+#zoneTableauBlanc {
+  flex: 1;
+  min-height: 0 !important;
+  height: 100%;
+}
+
+#conteneurCurseurTableau {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+#tableauCanvas {
+  flex: 1;
+  height: 100% !important;
+}
+
+#zoneSupports {
+  flex: 1;
+  height: 100%;
+  min-height: 0 !important;
+  display: flex;
+  flex-direction: column;
+}
+
+#conteneurDocumentSupport {
+  flex: 1;
+  height: 100%;
+  min-height: 0 !important;
+  overflow: auto;
+}
 
   #zoneSupports {
     min-height: 0 !important;
