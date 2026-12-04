@@ -799,10 +799,13 @@ async function afficherPageSupport(numeroPage) {
 
   const page = await documentPDF.getPage(numeroPage);
 
-  const echelle = Math.min(
-    conteneur.clientWidth / page.getViewport({ scale: 1 }).width,
-    1.5
-  );
+ const dimensionsPage = page.getViewport({ scale: 1 });
+
+const echelle = Math.min(
+  conteneur.clientWidth / dimensionsPage.width,
+  conteneur.clientHeight / dimensionsPage.height,
+  1.5
+);
 
   const viewport = page.getViewport({ scale: echelle });
 
