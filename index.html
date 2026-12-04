@@ -530,6 +530,103 @@ footer {
   height: 350px;
   overflow: auto;
 }
+  
+/* =========================================
+   NOUVELLE DISPOSITION DE LA SALLE VIRTUELLE
+   ========================================= */
+
+@media (min-width: 801px) {
+
+  #salle {
+    display: grid;
+    grid-template-columns: 280px minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    column-gap: 18px;
+    row-gap: 12px;
+  }
+
+  /* L'en-tête du cours reste à gauche */
+  .entete-cours {
+    grid-column: 1;
+    grid-row: 1;
+    align-self: start;
+    flex-direction: column;
+    align-items: flex-start;
+    border-bottom: none;
+    padding-bottom: 0;
+    gap: 5px;
+  }
+
+  /* Les deux colonnes deviennent directement
+     des éléments de la grille principale */
+  .espace-travail {
+    display: contents;
+  }
+
+  /* Participants sous le titre du cours */
+  .colonne-participants {
+    grid-column: 1;
+    grid-row: 2;
+    min-width: 0;
+  }
+
+  /* Tableau à droite, depuis le haut */
+  .zone-tableau {
+    grid-column: 2;
+    grid-row: 1 / 3;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  #contenuTableau {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: auto;
+  }
+
+  #zoneTableauBlanc {
+    flex: 1;
+  }
+
+  #zoneSupports {
+    min-height: 0 !important;
+  }
+
+  #conteneurDocumentSupport {
+    min-height: 0 !important;
+  }
+
+  /* Boutons en bas de la salle */
+  #commandes {
+    grid-column: 1 / 3;
+    grid-row: 3;
+    margin-top: 5px;
+  }
+
+}
+
+/* Conserver une disposition adaptée aux mobiles */
+@media (max-width: 800px) {
+
+  #salle {
+    display: block;
+  }
+
+  .espace-travail {
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+
+  .entete-cours {
+    flex-direction: row;
+    align-items: center;
+  }
+
+}
+
 </style>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
