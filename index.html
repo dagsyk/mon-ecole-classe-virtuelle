@@ -999,6 +999,11 @@ console.log("JETON ACCÈS PROFESSEUR PRÉSENT :", !!jetonAcces);
   const roleUtilisateur = parametres.get("role") || "ETUDIANT";
   const nomUtilisateur = parametres.get("nom") || "";
 
+  const dateCours = parametres.get("dateCours") || "";
+const heureDebutCours = parametres.get("heureDebut") || "";
+const heureFinCours = parametres.get("heureFin") || "";
+const dureeCoursMinutes = Number(parametres.get("dureeMinutes")) || 0;
+
 
   history.replaceState(null, "", window.location.pathname);
 
