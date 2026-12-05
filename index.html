@@ -894,6 +894,13 @@ footer {
   📤 PARTAGER
 </button>
 
+      <!-- TÉLÉCHARGEMENT DES SUPPORTS PAR LES ÉTUDIANTS -->
+<button
+  type="button"
+  id="btnTelechargerSupport"
+  style="display:none;padding:8px 12px;background:#174477;color:white;border:none;border-radius:6px;font-weight:bold;cursor:pointer;">
+  📥 TÉLÉCHARGER
+</button>
       
 
       <button type="button" id="btnPagePrecedente" style="padding:8px 12px;">
@@ -975,6 +982,8 @@ let tacheRenduSupport = null;
 
   // Stockage indépendant des documents de chaque onglet
 const documentsSupports = {};
+
+  let supportsPartagesAutorises = {};
 
   const parametres = new URLSearchParams(
     window.location.hash.substring(1)
@@ -3247,7 +3256,11 @@ console.log("🧪 Correspondance onglet :", ongletActif === supportId);
         nom: vraiNom,
         octets: octets
       };
+      documentsSupports[supportId].partageAutorise =
+      !!supportsPartagesAutorises[supportId];
 
+     actualiserBoutonTelechargement();
+      
       if (ongletActif === supportId) {
 
         const messageVide = document.getElementById("messageSupportVide");
@@ -3351,14 +3364,27 @@ salle.registerByteStreamHandler("pptx-support", async function(reader, participa
       }
 
     }
+// Enregistrer le PowerPoint original pour le téléchargement
+const fichierPowerPoint = new File(
+  [octets],
+  vraiNom,
+  {
+    type: "application/vnd.openxmlformats-officedocument.presentationml.presentation"
+  }
+);
 
-      // Enregistrer le PowerPoint dans son onglet
-    documentsSupports[idSupport] = {
-      type: "pptx",
-      moteur: nouveauMoteur,
-      diapositive: 1,
-      nom: fichier.name
-    };
+documentsSupports[supportId] = {
+  type: "pptx",
+  moteur: nouveauMoteur,
+  diapositive: 1,
+  nom: vraiNom,
+  octets: octets,
+  fichier: fichierPowerPoint
+};
+
+    documentsSupports[supportId].partageAutorise =
+  !!supportsPartagesAutorises[supportId];
+actualiserBoutonTelechargement();
 
     // Afficher si l'étudiant est sur le bon onglet
     if (ongletActif === supportId) {
@@ -3459,6 +3485,10 @@ salle.registerByteStreamHandler("docx-support", async function(reader, participa
       nom: vraiNom
     };
 
+    documentsSupports[supportId].partageAutorise =
+  !!supportsPartagesAutorises[supportId];
+actualiserBoutonTelechargement();
+    
     // Afficher le document si l'étudiant est sur le bon onglet
     if (ongletActif === supportId) {
       await afficherDocumentWord(fichierWord, supportId);
@@ -3530,7 +3560,11 @@ salle.registerByteStreamHandler("xlsx-support", async function(reader, participa
       fichier: fichierExcel,
       nom: vraiNom
     };
-
+documentsSupports[supportId].partageAutorise =
+  !!supportsPartagesAutorises[supportId];
+    
+actualiserBoutonTelechargement();
+    
     // Afficher le document si l'étudiant est sur le bon onglet
     if (ongletActif === supportId) {
       await afficherDocumentExcel(fichierExcel, supportId);
@@ -3988,6 +4022,78 @@ function actualiserBoutonPartageSupport() {
       ? "inline-block"
       : "none";
 }
+// ACTUALISER LE BOUTON DE TÉLÉCHARGEMENT ÉTUDIANT
+function actualiserBoutonTelechargement() {
+
+  const bouton = document.getElementById("btnTelechargerSupport");
+  if (!bouton) return;
+
+  const support = documentsSupports[ongletActif];
+
+  const fichierDisponible =
+    support && (support.fichier || support.octets);
+
+  bouton.style.display =
+    roleUtilisateur === "ETUDIANT" &&
+    ongletActif !== "tableau" &&
+    fichierDisponible &&
+    support.partageAutorise
+      ? "inline-block"
+      : "none";
+}
+
+  
+// TÉLÉCHARGER LE SUPPORT ORIGINAL CHEZ L'ÉTUDIANT
+document.getElementById("btnTelechargerSupport").addEventListener("click", function() {
+
+  if (roleUtilisateur !== "ETUDIANT") return;
+
+  const support = documentsSupports[ongletActif];
+
+  if (!support || !support.partageAutorise) {
+    alert("Le téléchargement de ce document n'est pas autorisé.");
+    return;
+  }
+
+  let fichier = support.fichier;
+
+  // Pour les documents qui disposent uniquement des octets originaux
+  if (!fichier && support.octets) {
+
+    const extension = (support.nom || "").split(".").pop().toLowerCase();
+
+    const typesMime = {
+      pdf: "application/pdf",
+      pptx: "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+      docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+    };
+
+    fichier = new Blob([support.octets], {
+      type: typesMime[extension] || "application/octet-stream"
+    });
+  }
+
+  if (!fichier) {
+    alert("Le fichier original est introuvable.");
+    return;
+  }
+
+  const url = URL.createObjectURL(fichier);
+
+  const lien = document.createElement("a");
+  lien.href = url;
+  lien.download = support.nom || "document";
+
+  document.body.appendChild(lien);
+  lien.click();
+  lien.remove();
+
+  setTimeout(() => {
+    URL.revokeObjectURL(url);
+  }, 1000);
+
+});
 
   
 // PARTAGER LE SUPPORT SÉLECTIONNÉ AVEC LES ÉTUDIANTS
@@ -4076,6 +4182,12 @@ document.getElementById("btnPartagerSupport").addEventListener("click", async fu
         resultatPartage?.message || "Le partage n'a pas abouti."
       );
     }
+
+    // INFORMER LES ÉTUDIANTS QUE LE TÉLÉCHARGEMENT EST AUTORISÉ
+await envoyerDonneesTableau({
+  type: "support_partage",
+  supportId: ongletActif
+});
 
     alert("Le document a été partagé avec succès avec les étudiants.");
 
@@ -4297,6 +4409,26 @@ function recevoirDonnees(payload, participant) {
 
     const texte = new TextDecoder().decode(payload);
     const donnees = JSON.parse(texte);
+   // AUTORISER LE TÉLÉCHARGEMENT D'UN SUPPORT PARTAGÉ
+if (donnees.type === "support_partage") {
+
+  if (roleUtilisateur === "ETUDIANT") {
+
+    const support = documentsSupports[donnees.supportId];
+
+    if (support) {
+      support.partageAutorise = true;
+      actualiserBoutonTelechargement();
+    } else {
+      // Mémoriser l'autorisation si le fichier arrive après
+      supportsPartagesAutorises = supportsPartagesAutorises || {};
+      supportsPartagesAutorises[donnees.supportId] = true;
+    }
+
+  }
+
+  return;
+}
 // RECEVOIR LA POSITION DU CURSEUR DU PROFESSEUR
 if (donnees.type === "curseur_tableau") {
 
@@ -4568,6 +4700,8 @@ if (donnees.type === "selection_onglet") {
 
 }
   afficherOnglets();
+
+    actualiserBoutonTelechargement();
 
   } // Fin du bloc else de selection_onglet
 
