@@ -880,6 +880,16 @@ footer {
   accept=".xlsx,.xls"
   style="display:none;"
 >
+
+<!-- PARTAGE DU SUPPORT ACTUEL AUX ÉTUDIANTS -->
+<button
+  type="button"
+  id="btnPartagerSupport"
+  title="Partager le document actuellement affiché aux étudiants"
+  style="display:none;padding:8px 12px;background:#16834a;color:white;border:none;border-radius:6px;font-weight:bold;cursor:pointer;">
+  📤 PARTAGER
+</button>
+
       
 
       <button type="button" id="btnPagePrecedente" style="padding:8px 12px;">
@@ -1560,6 +1570,7 @@ if (messageVide) {
       idSupportEnregistre = resultat.idSupport;
 
       documentsSupports[ongletActif].idSupport = idSupportEnregistre;
+      actualiserBoutonPartageSupport();
 
       console.log("PDF enregistré dans Drive :", idSupportEnregistre);
 
@@ -2317,14 +2328,14 @@ document.getElementById("fichierSupportPPTX").addEventListener("change", async f
         ancienSupport.moteur.destroy();
       }
     }
-
-    // Enregistrer le PowerPoint dans son onglet
-    documentsSupports[idSupport] = {
-      type: "pptx",
-      moteur: nouveauMoteur,
-      diapositive: 1,
-      nom: fichier.name
-    };
+// Enregistrer le PowerPoint dans son onglet
+documentsSupports[idSupport] = {
+  type: "pptx",
+  moteur: nouveauMoteur,
+  diapositive: 1,
+  nom: fichier.name,
+  fichier: fichier
+};
 
     // Afficher uniquement si cet onglet est toujours actif
     if (ongletActif === idSupport) {
@@ -2339,6 +2350,118 @@ document.getElementById("fichierSupportPPTX").addEventListener("change", async f
     }
 
     console.log("PowerPoint enregistré dans :", idSupport);
+
+    
+    // ENREGISTRER LE POWERPOINT DANS GOOGLE DRIVE
+    try {
+
+      const lecteurPowerPoint = new FileReader();
+
+      const contenuBase64PowerPoint = await new Promise((resolve, reject) => {
+        lecteurPowerPoint.onload = () => {
+          resolve(lecteurPowerPoint.result.split(",")[1]);
+        };
+
+        lecteurPowerPoint.onerror = () => {
+          reject(new Error("Lecture du fichier PowerPoint impossible."));
+        };
+
+        lecteurPowerPoint.readAsDataURL(fichier);
+      });
+
+      const requestIdPowerPoint = crypto.randomUUID().replace(/-/g, "");
+
+      await fetch(urlAppsScript, {
+        method: "POST",
+        mode: "no-cors",
+        headers: {
+          "Content-Type": "text/plain"
+        },
+        body: JSON.stringify({
+          action: "uploadSupport",
+          requestId: requestIdPowerPoint,
+          jeton: jetonAcces,
+          nomFichier: fichier.name,
+          contenuBase64: contenuBase64PowerPoint
+        })
+      });
+
+      let resultatPowerPoint = null;
+
+      for (let tentative = 0; tentative < 30; tentative++) {
+
+        resultatPowerPoint = await new Promise((resolve, reject) => {
+
+          const nomCallback = "callbackUploadPowerPoint_" + requestIdPowerPoint;
+          const script = document.createElement("script");
+
+          window[nomCallback] = function(donnees) {
+            delete window[nomCallback];
+            script.remove();
+            resolve(donnees);
+          };
+
+          script.onerror = function() {
+            delete window[nomCallback];
+            script.remove();
+            reject(new Error("Impossible de vérifier l'enregistrement PowerPoint."));
+          };
+
+          const parametres = new URLSearchParams({
+            api: "uploadStatus",
+            requestId: requestIdPowerPoint,
+            callback: nomCallback
+          });
+
+          script.src = urlAppsScript + "?" + parametres.toString();
+
+          document.body.appendChild(script);
+
+        });
+
+        if (resultatPowerPoint.status === "TERMINE") {
+          break;
+        }
+
+        await new Promise(resolve => setTimeout(resolve, 2000));
+      }
+
+      if (
+        !resultatPowerPoint ||
+        resultatPowerPoint.status !== "TERMINE" ||
+        !resultatPowerPoint.success ||
+        !resultatPowerPoint.idSupport
+      ) {
+        throw new Error(
+          resultatPowerPoint?.message || "L'enregistrement PowerPoint a échoué."
+        );
+      }
+
+      documentsSupports[idSupport].idSupport = resultatPowerPoint.idSupport;
+
+      actualiserBoutonPartageSupport();
+
+      console.log(
+        "POWERPOINT ENREGISTRÉ DANS GOOGLE DRIVE :",
+        resultatPowerPoint.idSupport
+      );
+
+      alert("Le PowerPoint a été enregistré dans Google Drive.");
+
+    } catch (erreurDrivePowerPoint) {
+
+      console.error(
+        "Erreur enregistrement PowerPoint dans Drive :",
+        erreurDrivePowerPoint
+      );
+
+      alert(
+        "Le PowerPoint est affiché, mais son enregistrement dans Google Drive a échoué : " +
+        erreurDrivePowerPoint.message
+      );
+
+    }
+
 
     // ENVOYER LE POWERPOINT AUX ÉTUDIANTS CONNECTÉS
     if (salle && salle.state === "connected") {
@@ -2464,6 +2587,122 @@ document.getElementById("fichierSupportDOCX").addEventListener("change", async f
 
     console.log("Document Word enregistré :", idSupport);
 
+    
+    // ENREGISTRER LE DOCUMENT WORD DANS GOOGLE DRIVE
+    try {
+
+      if (fichier.size > 5 * 1024 * 1024) {
+        throw new Error("Le document Word ne doit pas dépasser 5 Mo.");
+      }
+
+      const lecteurWord = new FileReader();
+
+      const contenuBase64Word = await new Promise((resolve, reject) => {
+
+        lecteurWord.onload = function() {
+          resolve(lecteurWord.result.split(",")[1]);
+        };
+
+        lecteurWord.onerror = function() {
+          reject(new Error("Lecture du document Word impossible."));
+        };
+
+        lecteurWord.readAsDataURL(fichier);
+
+      });
+
+      const requestIdWord = crypto.randomUUID().replace(/-/g, "");
+
+      const urlAppsScript =
+        "https://script.google.com/macros/s/AKfycbz8DtZofH73RdQYJZBakzFUxJN074U5x8EvHZ3I0rWt9e5v5nZNiCZTR9JxOi8CzK49/exec";
+
+      await fetch(urlAppsScript, {
+        method: "POST",
+        mode: "no-cors",
+        headers: {
+          "Content-Type": "text/plain"
+        },
+        body: JSON.stringify({
+          action: "uploadSupport",
+          requestId: requestIdWord,
+          jeton: jetonAcces,
+          nomFichier: fichier.name,
+          contenuBase64: contenuBase64Word
+        })
+      });
+
+      // Vérifier l'enregistrement dans Drive
+      async function verifierEnregistrementWord() {
+
+        for (let tentative = 0; tentative < 30; tentative++) {
+
+          const resultat = await new Promise((resolve, reject) => {
+
+            const callback = "callbackUploadWord_" + requestIdWord;
+            const script = document.createElement("script");
+
+            const params = new URLSearchParams({
+              api: "uploadStatus",
+              requestId: requestIdWord,
+              callback: callback
+            });
+
+            const nettoyage = function() {
+              delete window[callback];
+              script.remove();
+            };
+
+            window[callback] = function(donnees) {
+              nettoyage();
+              resolve(donnees);
+            };
+
+            script.onerror = function() {
+              nettoyage();
+              reject(new Error("Impossible de vérifier l'enregistrement Word."));
+            };
+
+            script.src = urlAppsScript + "?" + params.toString();
+
+            document.head.appendChild(script);
+
+          });
+
+          if (resultat.status === "TERMINE") {
+            return resultat;
+          }
+
+          await new Promise(resolve => setTimeout(resolve, 2000));
+        }
+
+        throw new Error("Délai dépassé lors de l'enregistrement Word.");
+      }
+
+      const resultatWord = await verifierEnregistrementWord();
+
+      if (!resultatWord.success || !resultatWord.idSupport) {
+        throw new Error(resultatWord.message || "Échec de l'enregistrement Word.");
+      }
+
+      documentsSupports[idSupport].idSupport = resultatWord.idSupport;
+      
+      actualiserBoutonPartageSupport();
+      console.log("DOCUMENT WORD ENREGISTRÉ DANS DRIVE :", resultatWord.idSupport);
+
+      alert("Document Word enregistré avec succès dans Google Drive !");
+
+    } catch (erreurEnregistrementWord) {
+
+      console.error("Erreur d'enregistrement Word :", erreurEnregistrementWord);
+
+      alert(
+        "Le document Word est affiché dans la salle, mais son enregistrement dans Drive a échoué : " +
+        erreurEnregistrementWord.message
+      );
+
+    }
+
+
     // Envoyer le document Word aux étudiants
     if (salle && salle.state === "connected") {
 
@@ -2544,12 +2783,11 @@ document.getElementById("fichierSupportXLSX").addEventListener("change", async f
     this.value = "";
     return;
   }
-
-  if (!/\.(xlsx|xls)$/i.test(fichier.name)) {
-    alert("Veuillez sélectionner un fichier Excel .xlsx ou .xls.");
-    this.value = "";
-    return;
-  }
+if (!/\.xlsx$/i.test(fichier.name)) {
+  alert("Veuillez sélectionner un fichier Excel .xlsx.");
+  this.value = "";
+  return;
+}
 
   try {
 
@@ -2577,6 +2815,111 @@ document.getElementById("fichierSupportXLSX").addEventListener("change", async f
     };
 
     console.log("Document Excel enregistré :", idSupport);
+
+    
+    // ENREGISTRER LE FICHIER EXCEL DANS GOOGLE DRIVE
+    try {
+
+      const lecteurExcel = new FileReader();
+
+      const contenuBase64Excel = await new Promise((resolve, reject) => {
+        lecteurExcel.onload = () => {
+          resolve(lecteurExcel.result.split(",")[1]);
+        };
+        lecteurExcel.onerror = () => reject(new Error("Lecture du fichier Excel impossible."));
+        lecteurExcel.readAsDataURL(fichier);
+      });
+
+      const requestIdExcel = crypto.randomUUID().replace(/-/g, "");
+
+      await fetch(urlAppsScript, {
+        method: "POST",
+        mode: "no-cors",
+        headers: {
+          "Content-Type": "text/plain"
+        },
+        body: JSON.stringify({
+          action: "uploadSupport",
+          requestId: requestIdExcel,
+          jeton: jetonAcces,
+          nomFichier: fichier.name,
+          contenuBase64: contenuBase64Excel
+        })
+      });
+
+      let resultatExcel = null;
+
+      for (let tentative = 0; tentative < 30; tentative++) {
+
+        resultatExcel = await new Promise((resolve, reject) => {
+
+          const nomCallback = "callbackUploadExcel_" + requestIdExcel;
+          const script = document.createElement("script");
+
+          window[nomCallback] = function(donnees) {
+            delete window[nomCallback];
+            script.remove();
+            resolve(donnees);
+          };
+
+          script.onerror = function() {
+            delete window[nomCallback];
+            script.remove();
+            reject(new Error("Impossible de vérifier l'enregistrement Excel."));
+          };
+
+          const parametres = new URLSearchParams({
+            api: "uploadStatus",
+            requestId: requestIdExcel,
+            callback: nomCallback
+          });
+
+          script.src = urlAppsScript + "?" + parametres.toString();
+
+          document.body.appendChild(script);
+
+        });
+
+        if (resultatExcel.status === "TERMINE") {
+          break;
+        }
+
+        await new Promise(resolve => setTimeout(resolve, 2000));
+      }
+
+      if (
+        !resultatExcel ||
+        resultatExcel.status !== "TERMINE" ||
+        !resultatExcel.success ||
+        !resultatExcel.idSupport
+      ) {
+        throw new Error(
+          resultatExcel?.message || "L'enregistrement Excel a échoué."
+        );
+      }
+
+      documentsSupports[idSupport].idSupport = resultatExcel.idSupport;
+
+      actualiserBoutonPartageSupport();
+
+      console.log(
+        "FICHIER EXCEL ENREGISTRÉ DANS GOOGLE DRIVE :",
+        resultatExcel.idSupport
+      );
+
+      alert("Le fichier Excel a été enregistré dans Google Drive.");
+
+    } catch (erreurDriveExcel) {
+
+      console.error("Erreur enregistrement Excel dans Drive :", erreurDriveExcel);
+
+      alert(
+        "Le fichier Excel est affiché, mais son enregistrement dans Google Drive a échoué : " +
+        erreurDriveExcel.message
+      );
+
+    }
+
 
     // ENVOYER LE FICHIER EXCEL AUX ÉTUDIANTS
 if (salle && salle.state === "connected") {
@@ -3005,12 +3348,12 @@ salle.registerByteStreamHandler("pptx-support", async function(reader, participa
 
     }
 
-    // Enregistrer le PowerPoint reçu
-    documentsSupports[supportId] = {
+      // Enregistrer le PowerPoint dans son onglet
+    documentsSupports[idSupport] = {
       type: "pptx",
       moteur: nouveauMoteur,
       diapositive: 1,
-      nom: vraiNom
+      nom: fichier.name
     };
 
     // Afficher si l'étudiant est sur le bon onglet
@@ -3615,7 +3958,143 @@ if (supports.length === 0) {
 
   });
 
+  // ACTUALISER LE BOUTON DE PARTAGE
+  actualiserBoutonPartageSupport();
+
 }
+    
+// AFFICHER OU MASQUER LE BOUTON DE PARTAGE
+function actualiserBoutonPartageSupport() {
+
+  const bouton = document.getElementById("btnPartagerSupport");
+
+  if (!bouton) return;
+
+  const support = documentsSupports[ongletActif];
+
+  const documentEnregistre =
+    support &&
+    support.idSupport &&
+    (support.document || support.fichier);
+
+  bouton.style.display =
+    roleUtilisateur === "PROFESSEUR" &&
+    ongletActif !== "tableau" &&
+    documentEnregistre
+      ? "inline-block"
+      : "none";
+}
+
+  
+// PARTAGER LE SUPPORT SÉLECTIONNÉ AVEC LES ÉTUDIANTS
+document.getElementById("btnPartagerSupport").addEventListener("click", async function() {
+
+  const support = documentsSupports[ongletActif];
+
+  if (!support || !support.idSupport) {
+    alert("Ce document n'est pas encore enregistré dans Google Drive.");
+    return;
+  }
+
+  const bouton = this;
+
+  if (!confirm("Voulez-vous partager ce document avec les étudiants ?")) {
+    return;
+  }
+
+  bouton.disabled = true;
+  bouton.textContent = "PARTAGE EN COURS...";
+
+  try {
+
+    const requestIdPartage = crypto.randomUUID().replace(/-/g, "");
+
+    await fetch(urlAppsScript, {
+      method: "POST",
+      mode: "no-cors",
+      headers: {
+        "Content-Type": "text/plain"
+      },
+      body: JSON.stringify({
+        action: "distributeSupport",
+        requestId: requestIdPartage,
+        jeton: jetonAcces,
+        idSupport: support.idSupport
+      })
+    });
+
+    let resultatPartage = null;
+
+    for (let tentative = 0; tentative < 30; tentative++) {
+
+      resultatPartage = await new Promise((resolve, reject) => {
+
+        const nomCallback = "callbackPartage_" + requestIdPartage;
+        const script = document.createElement("script");
+
+        window[nomCallback] = function(donnees) {
+          delete window[nomCallback];
+          script.remove();
+          resolve(donnees);
+        };
+
+        script.onerror = function() {
+          delete window[nomCallback];
+          script.remove();
+          reject(new Error("Impossible de vérifier le partage."));
+        };
+
+        const parametres = new URLSearchParams({
+          api: "uploadStatus",
+          requestId: requestIdPartage,
+          callback: nomCallback
+        });
+
+        script.src = urlAppsScript + "?" + parametres.toString();
+
+        document.body.appendChild(script);
+
+      });
+
+      if (resultatPartage.status === "TERMINE") {
+        break;
+      }
+
+      await new Promise(resolve => setTimeout(resolve, 2000));
+    }
+
+    if (
+      !resultatPartage ||
+      resultatPartage.status !== "TERMINE" ||
+      !resultatPartage.success
+    ) {
+      throw new Error(
+        resultatPartage?.message || "Le partage n'a pas abouti."
+      );
+    }
+
+    alert("Le document a été partagé avec succès avec les étudiants.");
+
+    console.log("SUPPORT PARTAGÉ :", support.idSupport);
+
+  } catch (erreur) {
+
+    console.error("Erreur de partage :", erreur);
+
+    alert("Impossible de partager ce document : " + erreur.message);
+
+  } finally {
+
+    bouton.disabled = false;
+    bouton.textContent = "📤 PARTAGER";
+
+    actualiserBoutonPartageSupport();
+
+  }
+
+});
+
+  
 // Ajouter un nouvel onglet de support
 boutonAjouterOnglet.addEventListener("click", function() {
 
