@@ -967,6 +967,7 @@ const documentsSupports = {};
   );
 
   const jeton = parametres.get("jeton");
+  console.log("JETON PROFESSEUR PRÉSENT :", !!jeton);
   const urlLiveKit = parametres.get("url");
   const nomCours = parametres.get("cours");
   const roleUtilisateur = parametres.get("role") || "ETUDIANT";
@@ -1447,10 +1448,16 @@ if (messageVide) {
 
     document.getElementById("informationsSupport").textContent =
       fichier.name + " — Page 1 / " + nouveauDocument.numPages;
-        // ENREGISTRER LE PDF DANS GOOGLE DRIVE
+    
+        
+    // ENREGISTRER LE PDF DANS GOOGLE DRIVE
     let idSupportEnregistre = null;
 
     try {
+
+      if (fichier.size > 5 * 1024 * 1024) {
+        throw new Error("Le PDF ne doit pas dépasser 5 Mo.");
+      }
 
       const lecteur = new FileReader();
 
@@ -1464,35 +1471,96 @@ if (messageVide) {
           reject(new Error("Lecture du fichier impossible."));
         };
 
-        lecteur.readAsDataURL(
-          new Blob([tableauOctets], { type: "application/pdf" })
-        );
+        lecteur.readAsDataURL(fichier);
 
       });
 
-      const resultat = await new Promise((resolve, reject) => {
+      // Identifiant unique de cette demande
+      const requestId = crypto.randomUUID().replace(/-/g, "");
 
-        google.script.run
-          .withSuccessHandler(resolve)
-          .withFailureHandler(reject)
-          .enregistrerSupportCoursProfesseur(
-            jeton,
-            contenuBase64,
-            fichier.name
-          );
+      const urlAppsScript =
+        "https://script.google.com/macros/s/AKfycbz8DtZofH73RdQYJZBakzFUxJN074U5x8EvHZ3I0rWt9e5v5nZNiCZTR9JxOi8CzK49/exec";
 
+      // Envoyer le PDF à Apps Script
+      await fetch(urlAppsScript, {
+        method: "POST",
+        mode: "no-cors",
+        headers: {
+          "Content-Type": "text/plain"
+        },
+        body: JSON.stringify({
+          action: "uploadSupport",
+          requestId: requestId,
+          jeton: jeton,
+          nomFichier: fichier.name,
+          contenuBase64: contenuBase64
+        })
       });
 
-      if (!resultat || !resultat.success || !resultat.idSupport) {
-        throw new Error("L'enregistrement du PDF a échoué.");
+      console.log("Demande d'enregistrement envoyée.");
+
+      // Vérifier le résultat avec JSONP
+      async function verifierEnregistrement() {
+
+        for (let tentative = 0; tentative < 30; tentative++) {
+
+          const resultat = await new Promise((resolve, reject) => {
+
+            const callback = "callbackUploadPDF_" + requestId;
+
+            const script = document.createElement("script");
+
+            const params = new URLSearchParams({
+              api: "uploadStatus",
+              requestId: requestId,
+              callback: callback
+            });
+
+            const nettoyage = function() {
+              delete window[callback];
+              script.remove();
+            };
+
+            window[callback] = function(donnees) {
+              nettoyage();
+              resolve(donnees);
+            };
+
+            script.onerror = function() {
+              nettoyage();
+              reject(new Error("Impossible de vérifier l'enregistrement."));
+            };
+
+            script.src = urlAppsScript + "?" + params.toString();
+
+            document.head.appendChild(script);
+
+          });
+
+          if (resultat.status === "TERMINE") {
+            return resultat;
+          }
+
+          await new Promise(resolve => setTimeout(resolve, 2000));
+
+        }
+
+        throw new Error("Délai dépassé lors de l'enregistrement du PDF.");
+      }
+
+      const resultat = await verifierEnregistrement();
+
+      if (!resultat.success || !resultat.idSupport) {
+        throw new Error(resultat.message || "Échec de l'enregistrement.");
       }
 
       idSupportEnregistre = resultat.idSupport;
 
-      // Conserver l'identifiant avec le document ouvert
       documentsSupports[ongletActif].idSupport = idSupportEnregistre;
 
       console.log("PDF enregistré dans Drive :", idSupportEnregistre);
+
+      alert("PDF enregistré avec succès dans Google Drive !");
 
     } catch (erreurEnregistrement) {
 
@@ -1502,11 +1570,12 @@ if (messageVide) {
       );
 
       alert(
-        "Le PDF est ouvert, mais son enregistrement dans Drive a échoué : " +
+        "Le PDF est ouvert dans la salle, mais son enregistrement dans Drive a échoué : " +
         erreurEnregistrement.message
       );
 
     }
+
 
     // Envoyer le PDF aux étudiants connectés
 if (salle && salle.state === "connected") {
