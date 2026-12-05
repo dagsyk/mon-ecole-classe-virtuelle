@@ -3176,6 +3176,7 @@ document.getElementById("informationsSupport").textContent =
       console.log("Version LiveKit :", LivekitClient.version || "non indiquée");
 console.log("Envoi PDF :", typeof salle.localParticipant.sendFile);
 console.log("Réception PDF :", typeof salle.registerByteStreamHandler);
+      console.log("Envoi capture tableau :", typeof salle.localParticipant.sendBytes);
 
       salle
   .on(LivekitClient.RoomEvent.TrackSubscribed, recevoirPiste)
@@ -3185,6 +3186,47 @@ console.log("Réception PDF :", typeof salle.registerByteStreamHandler);
       // Réception des supports PDF envoyés par le professeur
 if (roleUtilisateur !== "PROFESSEUR") {
 
+
+  // RECEVOIR LA CAPTURE ACTUELLE DU TABLEAU
+salle.registerByteStreamHandler("tableau-snapshot", async function(reader) {
+
+  try {
+
+    const morceaux = [];
+
+    for await (const morceau of reader) {
+      morceaux.push(morceau);
+    }
+
+    const blob = new Blob(morceaux, {
+      type: "image/png"
+    });
+
+    const image = await createImageBitmap(blob);
+
+    contexteTableau.clearRect(
+      0, 0,
+      tableauCanvas.width,
+      tableauCanvas.height
+    );
+
+    contexteTableau.drawImage(
+      image,
+      0, 0,
+      tableauCanvas.width,
+      tableauCanvas.height
+    );
+
+    image.close();
+
+    console.log("Tableau synchronisé avec succès.");
+
+  } catch (erreur) {
+    console.error("Erreur de réception du tableau :", erreur);
+  }
+
+});
+  
   salle.registerByteStreamHandler("pdf-support", async function(reader, participantInfo) {
 
     try {
@@ -3589,6 +3631,23 @@ actualiserBoutonTelechargement();
 }
       
       await salle.connect(urlLiveKit, jeton);
+
+      // DEMANDER AUTOMATIQUEMENT L'ETAT ACTUEL DE LA SALLE
+if (roleUtilisateur === "ETUDIANT") {
+
+  const message = JSON.stringify({
+    type: "demande_etat_salle"
+  });
+
+  const payload = new TextEncoder().encode(message);
+
+  await salle.localParticipant.publishData(
+    payload,
+    { reliable: true }
+  );
+
+  console.log("Demande de synchronisation envoyée.");
+}
 
       salle
  .on(LivekitClient.RoomEvent.ParticipantConnected, function(participant) {
@@ -4447,12 +4506,69 @@ function appliquerSelectionCelluleExcel(donnees) {
 
 }
 // RECEVOIR LES DESSINS DU PROFESSEUR
-function recevoirDonnees(payload, participant) {
+async function recevoirDonnees(payload, participant) {
 
   try {
 
     const texte = new TextDecoder().decode(payload);
     const donnees = JSON.parse(texte);
+
+// DETECTER L'ARRIVEE D'UN ETUDIANT EN RETARD
+if (
+  donnees.type === "demande_etat_salle" &&
+  roleUtilisateur === "PROFESSEUR"
+) {
+
+  console.log(
+    "Nouvel étudiant : demande de synchronisation reçue.",
+    participant.identity
+  );
+
+  try {
+
+    // CAPTURER LE TABLEAU ACTUEL
+    const blob = await new Promise(resolve => {
+      tableauCanvas.toBlob(resolve, "image/png");
+    });
+
+    if (!blob) {
+      throw new Error("Impossible de capturer le tableau.");
+    }
+
+    // CONVERTIR LA CAPTURE EN OCTETS
+    const bytes = new Uint8Array(
+      await blob.arrayBuffer()
+    );
+
+    // ENVOYER UNIQUEMENT A L'ETUDIANT CONCERNE
+    await salle.localParticipant.sendBytes(
+      bytes,
+      {
+        topic: "tableau-snapshot",
+        mimeType: "image/png",
+        name: "tableau.png",
+        destinationIdentities: [participant.identity]
+      }
+    );
+
+    console.log(
+      "Capture du tableau envoyée à :",
+      participant.identity
+    );
+
+  } catch (erreur) {
+
+    console.error(
+      "Erreur de synchronisation du tableau :",
+      erreur
+    );
+
+  }
+
+  return;
+}
+
+    
    // AUTORISER LE TÉLÉCHARGEMENT D'UN SUPPORT PARTAGÉ
 if (donnees.type === "support_partage") {
 
