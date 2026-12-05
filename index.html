@@ -4513,6 +4513,13 @@ async function recevoirDonnees(payload, participant) {
     const texte = new TextDecoder().decode(payload);
     const donnees = JSON.parse(texte);
 
+    console.log(
+  "MESSAGE LIVEKIT REÇU :",
+  donnees.type,
+  "Expéditeur :",
+  participant ? participant.identity : "inconnu"
+);
+
 // DETECTER L'ARRIVEE D'UN ETUDIANT EN RETARD
 if (
   donnees.type === "demande_etat_salle" &&
