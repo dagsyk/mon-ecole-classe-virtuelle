@@ -1447,6 +1447,66 @@ if (messageVide) {
 
     document.getElementById("informationsSupport").textContent =
       fichier.name + " — Page 1 / " + nouveauDocument.numPages;
+        // ENREGISTRER LE PDF DANS GOOGLE DRIVE
+    let idSupportEnregistre = null;
+
+    try {
+
+      const lecteur = new FileReader();
+
+      const contenuBase64 = await new Promise((resolve, reject) => {
+
+        lecteur.onload = function() {
+          resolve(lecteur.result.split(",")[1]);
+        };
+
+        lecteur.onerror = function() {
+          reject(new Error("Lecture du fichier impossible."));
+        };
+
+        lecteur.readAsDataURL(
+          new Blob([tableauOctets], { type: "application/pdf" })
+        );
+
+      });
+
+      const resultat = await new Promise((resolve, reject) => {
+
+        google.script.run
+          .withSuccessHandler(resolve)
+          .withFailureHandler(reject)
+          .enregistrerSupportCoursProfesseur(
+            jeton,
+            contenuBase64,
+            fichier.name
+          );
+
+      });
+
+      if (!resultat || !resultat.success || !resultat.idSupport) {
+        throw new Error("L'enregistrement du PDF a échoué.");
+      }
+
+      idSupportEnregistre = resultat.idSupport;
+
+      // Conserver l'identifiant avec le document ouvert
+      documentsSupports[ongletActif].idSupport = idSupportEnregistre;
+
+      console.log("PDF enregistré dans Drive :", idSupportEnregistre);
+
+    } catch (erreurEnregistrement) {
+
+      console.error(
+        "Erreur d'enregistrement dans Drive :",
+        erreurEnregistrement
+      );
+
+      alert(
+        "Le PDF est ouvert, mais son enregistrement dans Drive a échoué : " +
+        erreurEnregistrement.message
+      );
+
+    }
 
     // Envoyer le PDF aux étudiants connectés
 if (salle && salle.state === "connected") {
