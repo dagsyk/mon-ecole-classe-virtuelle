@@ -3591,14 +3591,17 @@ actualiserBoutonTelechargement();
       await salle.connect(urlLiveKit, jeton);
 
       salle
-  .on(LivekitClient.RoomEvent.ParticipantConnected, function(participant) {
-    actualiserListeParticipants();
-  })
-  .on(LivekitClient.RoomEvent.ParticipantDisconnected, function(participant) {
-    actualiserListeParticipants();
-  });
+ .on(LivekitClient.RoomEvent.ParticipantConnected, function(participant) {
+  actualiserListeParticipants();
+  actualiserStatutProfesseur();
+})
+.on(LivekitClient.RoomEvent.ParticipantDisconnected, function(participant) {
+  actualiserListeParticipants();
+  actualiserStatutProfesseur();
+});
 
       actualiserListeParticipants();
+      actualiserStatutProfesseur();
       statut.textContent = "Vous êtes connecté à la salle de cours.";
       document.getElementById("btnMicro").disabled = false;
        document.getElementById("btnCamera").disabled = false;
@@ -3680,6 +3683,42 @@ ligne.textContent = "👨‍🎓 " + nomAffiche;
   });
 }
 
+// ACTUALISER LE STATUT DE PRÉSENCE DU PROFESSEUR
+function actualiserStatutProfesseur() {
+
+  const badge = document.getElementById("statutConnexion");
+
+  if (!badge || !salle) return;
+
+  // Le professeur voit son propre statut
+  if (roleUtilisateur === "PROFESSEUR") {
+    badge.textContent = "👨‍🏫 Vous êtes le professeur";
+    return;
+  }
+
+  // Vérifier si le professeur est connecté
+  const professeurPresent = Array.from(
+    salle.remoteParticipants.values()
+  ).some(function(participant) {
+
+    try {
+      const infos = participant.metadata
+        ? JSON.parse(participant.metadata)
+        : {};
+
+      return infos.role === "PROFESSEUR";
+
+    } catch (e) {
+      return false;
+    }
+
+  });
+
+  badge.textContent = professeurPresent
+    ? "🟢 Professeur présent"
+    : "🟠 En attente du professeur";
+}
+  
   
   function retirerPiste(track) {
     track.detach().forEach(element => element.remove());
