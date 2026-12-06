@@ -1233,6 +1233,8 @@ btnChatPrive.addEventListener("click", function() {
 
   modeChat = "prive";
 
+    actualiserDestinatairesChat();
+
   btnChatPrive.classList.add("actif");
   btnChatCollectif.classList.remove("actif");
 
@@ -3990,6 +3992,68 @@ ligne.textContent = "👨‍🎓 " + nomAffiche;
 
   });
 }
+
+  
+// =====================================
+// ACTUALISER LES DESTINATAIRES DU CHAT PRIVÉ
+// =====================================
+
+function actualiserDestinatairesChat() {
+
+  const select = document.getElementById("destinataireChat");
+
+  if (!select) return;
+
+  // Réinitialiser la liste
+  select.innerHTML = "";
+
+  const optionDefaut = document.createElement("option");
+  optionDefaut.value = "";
+  optionDefaut.textContent = "Choisir un participant";
+
+  select.appendChild(optionDefaut);
+
+  if (!salle) return;
+
+  // Récupérer les participants connectés
+  const participants = Array.from(
+    salle.remoteParticipants.values()
+  );
+
+  participants.forEach(function(participant) {
+
+    let nomAffiche = participant.identity;
+    let role = "";
+
+    try {
+
+      const infos = participant.metadata
+        ? JSON.parse(participant.metadata)
+        : {};
+
+      if (infos.nomComplet) {
+        nomAffiche = infos.nomComplet;
+      }
+
+      if (infos.role) {
+        role = infos.role === "PROFESSEUR"
+          ? " — Professeur"
+          : " — Étudiant";
+      }
+
+    } catch (e) {}
+
+    const option = document.createElement("option");
+
+    option.value = participant.identity;
+    option.textContent = nomAffiche + role;
+
+    select.appendChild(option);
+
+  });
+
+}
+
 
 // ACTUALISER LE STATUT DE PRÉSENCE DU PROFESSEUR
 function actualiserStatutProfesseur() {
