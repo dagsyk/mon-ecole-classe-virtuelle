@@ -1250,6 +1250,8 @@ btnChatPrive.addEventListener("click", function() {
 document.getElementById("envoyerMessageChat")
   .addEventListener("click", async function() {
 
+    console.log("CLIC SUR LE BOUTON ENVOYER DÉTECTÉ !");
+
     // Vérifier que le mode privé est sélectionné
     if (modeChat !== "prive") {
       alert("Sélectionne d'abord l'onglet Privé.");
