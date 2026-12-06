@@ -4013,12 +4013,19 @@ function actualiserDestinatairesChat() {
 
   select.appendChild(optionDefaut);
 
-  if (!salle) return;
+ if (!salle) {
+  console.log("CHAT : la salle LiveKit n'est pas disponible.");
+  return;
+}
 
-  // Récupérer les participants connectés
-  const participants = Array.from(
-    salle.remoteParticipants.values()
-  );
+// Récupérer les participants connectés
+const participants = Array.from(
+  salle.remoteParticipants.values()
+);
+
+console.log("CHAT : salle LiveKit détectée :", !!salle);
+console.log("CHAT : nombre de participants :", participants.length);
+console.log("CHAT : participants :", participants);
 
   participants.forEach(function(participant) {
 
