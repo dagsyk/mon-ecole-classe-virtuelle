@@ -1283,29 +1283,13 @@ btnChatPrive.addEventListener("click", function() {
 document.getElementById("envoyerMessageChat")
   .addEventListener("click", async function() {
 
-    console.log("CLIC SUR LE BOUTON ENVOYER DÉTECTÉ !");
-
-    // Vérifier que le mode privé est sélectionné
-    if (modeChat !== "prive") {
-      alert("Sélectionne d'abord l'onglet Privé.");
-      return;
-    }
-
     if (!salle || !salle.localParticipant) {
       alert("La salle n'est pas connectée.");
       return;
     }
 
     const champMessage = document.getElementById("messageChat");
-    const selectDestinataire = document.getElementById("destinataireChat");
-
     const message = champMessage.value.trim();
-    const destinataire = selectDestinataire.value;
-
-    if (!destinataire) {
-      alert("Choisis un participant.");
-      return;
-    }
 
     if (!message) {
       alert("Écris un message.");
@@ -1314,59 +1298,120 @@ document.getElementById("envoyerMessageChat")
 
     try {
 
-      const donnees = {
-        type: "chat_prive",
-        expediteur: salle.localParticipant.identity,
-        destinataire: destinataire,
-        message: message,
-        date: new Date().toISOString()
-      };
+      // =====================================
+      // ENVOI D'UN MESSAGE PRIVÉ
+      // =====================================
 
-      const payload = new TextEncoder().encode(
-        JSON.stringify(donnees)
-      );
+      if (modeChat === "prive") {
 
-      // Envoyer uniquement au destinataire choisi
-      await salle.localParticipant.publishData(
-        payload,
-        {
-          reliable: true,
-          destinationIdentities: [destinataire]
+        const destinataire =
+          document.getElementById("destinataireChat").value;
+
+        if (!destinataire) {
+          alert("Choisis un participant.");
+          return;
         }
-      );
 
-      // Afficher également le message chez l'expéditeur
-  const zoneMessages = document.getElementById("messagesPrives");
+        const donnees = {
+          type: "chat_prive",
+          expediteur: salle.localParticipant.identity,
+          destinataire: destinataire,
+          message: message,
+          date: new Date().toISOString()
+        };
 
-    
+        const payload = new TextEncoder().encode(
+          JSON.stringify(donnees)
+        );
 
-      const bulle = document.createElement("div");
-      bulle.style.background = "#dbeafe";
-      bulle.style.padding = "10px";
-      bulle.style.borderRadius = "10px";
-      bulle.style.maxWidth = "85%";
-      bulle.style.alignSelf = "flex-end";
+        await salle.localParticipant.publishData(
+          payload,
+          {
+            reliable: true,
+            destinationIdentities: [destinataire]
+          }
+        );
 
-      const nom = document.createElement("strong");
-      nom.textContent = nomUtilisateur || "Moi";
+        // Afficher le message chez l'expéditeur
+        const zoneMessages =
+          document.getElementById("messagesPrives");
 
-      const contenu = document.createElement("div");
-      contenu.textContent = message;
+        const bulle = document.createElement("div");
+        bulle.style.background = "#dbeafe";
+        bulle.style.padding = "10px";
+        bulle.style.borderRadius = "10px";
+        bulle.style.maxWidth = "85%";
+        bulle.style.alignSelf = "flex-end";
 
-      bulle.appendChild(nom);
-      bulle.appendChild(contenu);
+        const nom = document.createElement("strong");
+        nom.textContent = nomUtilisateur || "Moi";
 
-      zoneMessages.appendChild(bulle);
+        const contenu = document.createElement("div");
+        contenu.textContent = message;
 
-      zoneMessages.scrollTop = zoneMessages.scrollHeight;
+        bulle.appendChild(nom);
+        bulle.appendChild(contenu);
+        zoneMessages.appendChild(bulle);
+
+        zoneMessages.scrollTop = zoneMessages.scrollHeight;
+
+        console.log("Message privé envoyé à :", destinataire);
+      }
+
+      // =====================================
+      // ENVOI D'UN MESSAGE COLLECTIF
+      // =====================================
+
+      else if (modeChat === "collectif") {
+
+        const donnees = {
+          type: "chat_public",
+          expediteur: salle.localParticipant.identity,
+          message: message,
+          date: new Date().toISOString()
+        };
+
+        const payload = new TextEncoder().encode(
+          JSON.stringify(donnees)
+        );
+
+        // Diffuser à tous les participants de la salle
+        await salle.localParticipant.publishData(
+          payload,
+          { reliable: true }
+        );
+
+        // Afficher le message chez l'expéditeur
+        const zoneMessages =
+          document.getElementById("messagesCollectifs");
+
+        const bulle = document.createElement("div");
+        bulle.style.background = "#dbeafe";
+        bulle.style.padding = "10px";
+        bulle.style.borderRadius = "10px";
+        bulle.style.maxWidth = "85%";
+        bulle.style.alignSelf = "flex-end";
+
+        const nom = document.createElement("strong");
+        nom.textContent = nomUtilisateur || "Moi";
+
+        const contenu = document.createElement("div");
+        contenu.textContent = message;
+
+        bulle.appendChild(nom);
+        bulle.appendChild(contenu);
+        zoneMessages.appendChild(bulle);
+
+        zoneMessages.scrollTop = zoneMessages.scrollHeight;
+
+        console.log("Message collectif envoyé.");
+      }
 
       champMessage.value = "";
 
-      console.log("Message privé envoyé à :", destinataire);
-
     } catch (erreur) {
 
-      console.error("Erreur d'envoi du message privé :", erreur);
+      console.error("Erreur d'envoi du message :", erreur);
       alert("Impossible d'envoyer le message.");
 
     }
@@ -5035,6 +5080,104 @@ nomExpediteur.textContent = nomAffiche;
   return;
 }
 
+// =====================================
+// RECEVOIR UN MESSAGE COLLECTIF
+// =====================================
+
+if (donnees.type === "chat_public") {
+
+  const zoneMessages = document.getElementById("messagesCollectifs");
+
+  const bulle = document.createElement("div");
+
+  bulle.style.background = "#e2e8f0";
+  bulle.style.padding = "10px";
+  bulle.style.borderRadius = "10px";
+  bulle.style.maxWidth = "85%";
+  bulle.style.alignSelf = "flex-start";
+
+  const nomExpediteur = document.createElement("strong");
+
+  let nomAffiche = participant ? participant.identity : "Participant";
+
+  try {
+    const informations = participant.metadata
+      ? JSON.parse(participant.metadata)
+      : {};
+
+    if (informations.nomComplet) {
+      nomAffiche = informations.nomComplet;
+    }
+  } catch (erreur) {
+    console.warn("Impossible de récupérer le nom du participant.");
+  }
+
+  nomExpediteur.textContent = nomAffiche;
+
+  const contenuMessage = document.createElement("div");
+  contenuMessage.textContent = donnees.message || "";
+
+  bulle.appendChild(nomExpediteur);
+  bulle.appendChild(contenuMessage);
+
+  zoneMessages.appendChild(bulle);
+
+  zoneMessages.scrollTop = zoneMessages.scrollHeight;
+
+  console.log("Message collectif reçu.");
+
+  return;
+}
+
+    // =====================================
+// RECEVOIR UN MESSAGE COLLECTIF
+// =====================================
+
+if (donnees.type === "chat_public") {
+
+  const zoneMessages = document.getElementById("messagesCollectifs");
+
+  const bulle = document.createElement("div");
+
+  bulle.style.background = "#e2e8f0";
+  bulle.style.padding = "10px";
+  bulle.style.borderRadius = "10px";
+  bulle.style.maxWidth = "85%";
+  bulle.style.alignSelf = "flex-start";
+
+  const nomExpediteur = document.createElement("strong");
+
+  let nomAffiche = participant ? participant.identity : "Participant";
+
+  try {
+    const informations = participant.metadata
+      ? JSON.parse(participant.metadata)
+      : {};
+
+    if (informations.nomComplet) {
+      nomAffiche = informations.nomComplet;
+    }
+  } catch (erreur) {
+    console.warn("Impossible de récupérer le nom du participant.");
+  }
+
+  nomExpediteur.textContent = nomAffiche;
+
+  const contenuMessage = document.createElement("div");
+  contenuMessage.textContent = donnees.message || "";
+
+  bulle.appendChild(nomExpediteur);
+  bulle.appendChild(contenuMessage);
+
+  zoneMessages.appendChild(bulle);
+
+  zoneMessages.scrollTop = zoneMessages.scrollHeight;
+
+  console.log("Message collectif reçu.");
+
+  return;
+}
+    
 
     // RECEVOIR LA LISTE DES ONGLETS POUR UN NOUVEL ETUDIANT
 if (
