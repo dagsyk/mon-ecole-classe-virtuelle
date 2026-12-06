@@ -3181,7 +3181,19 @@ console.log("Réception PDF :", typeof salle.registerByteStreamHandler);
       salle
   .on(LivekitClient.RoomEvent.TrackSubscribed, recevoirPiste)
   .on(LivekitClient.RoomEvent.TrackUnsubscribed, retirerPiste)
-  .on(LivekitClient.RoomEvent.DataReceived, recevoirDonnees);
+.on(
+  LivekitClient.RoomEvent.DataReceived,
+  function(payload, participant) {
+
+    console.log(
+      "ÉVÉNEMENT DATA RECEIVED DÉTECTÉ !",
+      participant ? participant.identity : "Expéditeur inconnu"
+    );
+
+    recevoirDonnees(payload, participant);
+
+  }
+);
 
       // Réception des supports PDF envoyés par le professeur
 if (roleUtilisateur !== "PROFESSEUR") {
