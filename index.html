@@ -1243,6 +1243,105 @@ btnChatPrive.addEventListener("click", function() {
 });
 
 
+ // =====================================
+ // ENVOYER UN MESSAGE PRIVÉ AVEC LIVEKIT
+ // =====================================
+
+document.getElementById("envoyerMessageChat")
+  .addEventListener("click", async function() {
+
+    // Vérifier que le mode privé est sélectionné
+    if (modeChat !== "prive") {
+      alert("Sélectionne d'abord l'onglet Privé.");
+      return;
+    }
+
+    if (!salle || !salle.localParticipant) {
+      alert("La salle n'est pas connectée.");
+      return;
+    }
+
+    const champMessage = document.getElementById("messageChat");
+    const selectDestinataire = document.getElementById("destinataireChat");
+
+    const message = champMessage.value.trim();
+    const destinataire = selectDestinataire.value;
+
+    if (!destinataire) {
+      alert("Choisis un participant.");
+      return;
+    }
+
+    if (!message) {
+      alert("Écris un message.");
+      return;
+    }
+
+    try {
+
+      const donnees = {
+        type: "chat_prive",
+        expediteur: salle.localParticipant.identity,
+        destinataire: destinataire,
+        message: message,
+        date: new Date().toISOString()
+      };
+
+      const payload = new TextEncoder().encode(
+        JSON.stringify(donnees)
+      );
+
+      // Envoyer uniquement au destinataire choisi
+      await salle.localParticipant.publishData(
+        payload,
+        {
+          reliable: true,
+          destinationIdentities: [destinataire]
+        }
+      );
+
+      // Afficher également le message chez l'expéditeur
+      const zoneMessages = document.getElementById("messagesChat");
+
+      zoneMessages.innerHTML = "";
+
+      const bulle = document.createElement("div");
+      bulle.style.background = "#dbeafe";
+      bulle.style.padding = "10px";
+      bulle.style.borderRadius = "10px";
+      bulle.style.maxWidth = "85%";
+      bulle.style.alignSelf = "flex-end";
+
+      const nom = document.createElement("strong");
+      nom.textContent = nomUtilisateur || "Moi";
+
+      const contenu = document.createElement("div");
+      contenu.textContent = message;
+
+      bulle.appendChild(nom);
+      bulle.appendChild(contenu);
+
+      zoneMessages.appendChild(bulle);
+
+      zoneMessages.scrollTop = zoneMessages.scrollHeight;
+
+      champMessage.value = "";
+
+      console.log("Message privé envoyé à :", destinataire);
+
+    } catch (erreur) {
+
+      console.error("Erreur d'envoi du message privé :", erreur);
+      alert("Impossible d'envoyer le message.");
+
+    }
+
+});
+
+  
+  
+
+
 
   history.replaceState(null, "", window.location.pathname);
 
@@ -4839,6 +4938,54 @@ async function recevoirDonnees(payload, participant) {
   "Expéditeur :",
   participant ? participant.identity : "inconnu"
 );
+
+    
+// =====================================
+// RECEVOIR UN MESSAGE PRIVÉ
+// =====================================
+
+if (donnees.type === "chat_prive") {
+
+  const monIdentifiant = salle.localParticipant.identity;
+
+  // Vérifier que le message est destiné à ce participant
+  if (donnees.destinataire !== monIdentifiant) {
+    return;
+  }
+
+  const zoneMessages = document.getElementById("messagesChat");
+
+  // Supprimer le message de bienvenue
+  zoneMessages.innerHTML = "";
+
+  // Créer le message reçu
+  const bulle = document.createElement("div");
+
+  bulle.style.background = "#e2e8f0";
+  bulle.style.padding = "10px";
+  bulle.style.borderRadius = "10px";
+  bulle.style.maxWidth = "85%";
+  bulle.style.alignSelf = "flex-start";
+
+  const nomExpediteur = document.createElement("strong");
+  nomExpediteur.textContent =
+    participant ? participant.identity : "Participant";
+
+  const contenuMessage = document.createElement("div");
+  contenuMessage.textContent = donnees.message || "";
+
+  bulle.appendChild(nomExpediteur);
+  bulle.appendChild(contenuMessage);
+
+  zoneMessages.appendChild(bulle);
+
+  zoneMessages.scrollTop = zoneMessages.scrollHeight;
+
+  console.log("Message privé reçu avec succès.");
+
+  return;
+}
+
 
     // RECEVOIR LA LISTE DES ONGLETS POUR UN NOUVEL ETUDIANT
 if (
