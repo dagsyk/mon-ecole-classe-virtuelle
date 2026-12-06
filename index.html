@@ -4520,6 +4520,39 @@ async function recevoirDonnees(payload, participant) {
   participant ? participant.identity : "inconnu"
 );
 
+    // RECEVOIR LA LISTE DES ONGLETS POUR UN NOUVEL ETUDIANT
+if (
+  donnees.type === "etat_onglets" &&
+  roleUtilisateur === "ETUDIANT"
+) {
+
+  supports = Array.isArray(donnees.supports)
+    ? donnees.supports
+    : [];
+
+  numeroSupport = supports.length;
+
+  ongletActif = donnees.ongletActif || "tableau";
+
+  if (ongletActif === "tableau") {
+
+    zoneTableauBlanc.style.display = "flex";
+    zoneSupports.style.display = "none";
+
+  } else {
+
+    zoneTableauBlanc.style.display = "none";
+    zoneSupports.style.display = "block";
+
+  }
+
+  afficherOnglets();
+
+  console.log("Liste des onglets synchronisée :", supports);
+
+  return;
+}
+
 // DETECTER L'ARRIVEE D'UN ETUDIANT EN RETARD
 if (
   donnees.type === "demande_etat_salle" &&
@@ -4532,6 +4565,33 @@ if (
   );
 
   try {
+
+// ENVOYER LES ONGLETS UNIQUEMENT AU NOUVEL ETUDIANT
+const etatOnglets = {
+  type: "etat_onglets",
+  supports: supports.map(function(support) {
+    return {
+      id: support.id,
+      nom: support.nom
+    };
+  }),
+  ongletActif: ongletActif
+};
+
+const payloadOnglets = new TextEncoder().encode(
+  JSON.stringify(etatOnglets)
+);
+
+await salle.localParticipant.publishData(
+  payloadOnglets,
+  {
+    reliable: true,
+    destinationIdentities: [participant.identity]
+  }
+);
+
+console.log("Onglets envoyés au nouvel étudiant :", participant.identity);
+    
 
     // CAPTURER LE TABLEAU ACTUEL
     const blob = await new Promise(resolve => {
