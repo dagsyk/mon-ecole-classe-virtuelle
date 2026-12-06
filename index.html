@@ -4635,6 +4635,73 @@ console.log("Onglets envoyés au nouvel étudiant :", participant.identity);
       participant.identity
     );
 
+
+    // ENVOYER LES DOCUMENTS OUVERTS AU NOUVEL ETUDIANT
+    for (const support of supports) {
+
+      const documentSupport = documentsSupports[support.id];
+
+      // Ignorer les onglets sans document
+      if (!documentSupport) continue;
+
+      let octetsDocument;
+      let topicDocument;
+      let typeMime;
+      let nomDocument = documentSupport.nom;
+
+      // Identifier le format du document
+      if (documentSupport.document && documentSupport.octets) {
+        // PDF
+        octetsDocument = documentSupport.octets;
+        topicDocument = "pdf-support";
+        typeMime = "application/pdf";
+
+      } else if (documentSupport.type === "pptx") {
+        // POWERPOINT
+        octetsDocument = new Uint8Array(
+          await documentSupport.fichier.arrayBuffer()
+        );
+        topicDocument = "pptx-support";
+        typeMime = "application/vnd.openxmlformats-officedocument.presentationml.presentation";
+
+      } else if (documentSupport.type === "docx") {
+        // WORD
+        octetsDocument = new Uint8Array(
+          await documentSupport.fichier.arrayBuffer()
+        );
+        topicDocument = "docx-support";
+        typeMime = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+
+      } else if (documentSupport.type === "xlsx") {
+        // EXCEL
+        octetsDocument = new Uint8Array(
+          await documentSupport.fichier.arrayBuffer()
+        );
+        topicDocument = "xlsx-support";
+        typeMime = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+
+      } else {
+        continue;
+      }
+
+      // Transmettre uniquement au nouvel étudiant
+      await salle.localParticipant.sendBytes(
+        octetsDocument,
+        {
+          topic: topicDocument,
+          mimeType: typeMime,
+          name: support.id + "__" + nomDocument,
+          destinationIdentities: [participant.identity]
+        }
+      );
+
+      console.log(
+        "Support retransmis au nouvel étudiant :",
+        nomDocument
+      );
+    }
+
+    
   } catch (erreur) {
 
     console.error(
