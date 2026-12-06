@@ -1122,11 +1122,29 @@ footer {
   </div>
 
   <!-- AFFICHAGE DES MESSAGES -->
-  <div id="messagesChat">
+ 
+<div id="messagesChat">
+
+  <!-- ZONE DES MESSAGES COLLECTIFS -->
+  <div id="messagesCollectifs" style="display:none;">
 
     <div style="text-align:center;color:#888;padding:20px;">
-      Bienvenue dans le chat de la classe !
+      Bienvenue dans le chat collectif !
     </div>
+
+  </div>
+
+  <!-- ZONE DES MESSAGES PRIVÉS -->
+  <div id="messagesPrives">
+
+    <div style="text-align:center;color:#888;padding:20px;">
+      Bienvenue dans les conversations privées !
+    </div>
+
+  </div>
+
+</div>
+
 
   </div>
 
@@ -1216,6 +1234,7 @@ fermerChat.addEventListener("click", function() {
   fenetreChat.style.display = "none";
 });
 
+
 // PASSER AU CHAT COLLECTIF
 btnChatCollectif.addEventListener("click", function() {
 
@@ -1226,6 +1245,9 @@ btnChatCollectif.addEventListener("click", function() {
 
   zoneDestinataireChat.style.display = "none";
 
+  document.getElementById("messagesCollectifs").style.display = "flex";
+  document.getElementById("messagesPrives").style.display = "none";
+
 });
 
 // PASSER AU CHAT PRIVÉ
@@ -1233,15 +1255,17 @@ btnChatPrive.addEventListener("click", function() {
 
   modeChat = "prive";
 
-    actualiserDestinatairesChat();
+  actualiserDestinatairesChat();
 
   btnChatPrive.classList.add("actif");
   btnChatCollectif.classList.remove("actif");
 
   zoneDestinataireChat.style.display = "block";
 
-});
+  document.getElementById("messagesCollectifs").style.display = "none";
+  document.getElementById("messagesPrives").style.display = "flex";
 
+});
 
  // =====================================
  // ENVOYER UN MESSAGE PRIVÉ AVEC LIVEKIT
@@ -1303,7 +1327,7 @@ document.getElementById("envoyerMessageChat")
       );
 
       // Afficher également le message chez l'expéditeur
-      const zoneMessages = document.getElementById("messagesChat");
+  const zoneMessages = document.getElementById("messagesPrives");
 
     
 
@@ -4955,7 +4979,7 @@ if (donnees.type === "chat_prive") {
     return;
   }
 
-  const zoneMessages = document.getElementById("messagesChat");
+const zoneMessages = document.getElementById("messagesPrives");
 
   // Supprimer le message de bienvenue
 
