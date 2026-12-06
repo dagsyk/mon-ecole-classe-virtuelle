@@ -1224,6 +1224,16 @@ const dureeCoursMinutes = Number(parametres.get("dureeMinutes")) || 0;
 
 let modeChat = "collectif";
 
+// FORMATER L'HEURE D'ENVOI DES MESSAGES
+function formaterHeureMessage(dateISO) {
+  const date = dateISO ? new Date(dateISO) : new Date();
+
+  return date.toLocaleTimeString("fr-FR", {
+    hour: "2-digit",
+    minute: "2-digit"
+  });
+}
+  
 const fenetreChat = document.getElementById("fenetreChat");
 const btnChat = document.getElementById("btnChat");
 const fermerChat = document.getElementById("fermerChat");
@@ -1346,11 +1356,21 @@ document.getElementById("envoyerMessageChat")
         const nom = document.createElement("strong");
         nom.textContent = nomUtilisateur || "Moi";
 
-        const contenu = document.createElement("div");
-        contenu.textContent = message;
+const contenu = document.createElement("div");
+contenu.textContent = message;
 
-        bulle.appendChild(nom);
-        bulle.appendChild(contenu);
+// AFFICHER L'HEURE D'ENVOI
+const heure = document.createElement("small");
+heure.textContent = formaterHeureMessage(donnees.date);
+heure.style.display = "block";
+heure.style.textAlign = "right";
+heure.style.color = "#64748b";
+heure.style.marginTop = "5px";
+
+bulle.appendChild(nom);
+bulle.appendChild(contenu);
+bulle.appendChild(heure);
+        
         zoneMessages.appendChild(bulle);
 
         zoneMessages.scrollTop = zoneMessages.scrollHeight;
@@ -1395,11 +1415,20 @@ document.getElementById("envoyerMessageChat")
         const nom = document.createElement("strong");
         nom.textContent = nomUtilisateur || "Moi";
 
-        const contenu = document.createElement("div");
-        contenu.textContent = message;
+       const contenu = document.createElement("div");
+contenu.textContent = message;
 
-        bulle.appendChild(nom);
-        bulle.appendChild(contenu);
+// AFFICHER L'HEURE D'ENVOI
+const heure = document.createElement("small");
+heure.textContent = formaterHeureMessage(donnees.date);
+heure.style.display = "block";
+heure.style.textAlign = "right";
+heure.style.color = "#64748b";
+heure.style.marginTop = "5px";
+
+bulle.appendChild(nom);
+bulle.appendChild(contenu);
+bulle.appendChild(heure);
         zoneMessages.appendChild(bulle);
 
         zoneMessages.scrollTop = zoneMessages.scrollHeight;
@@ -5064,13 +5093,20 @@ try {
 }
 
 nomExpediteur.textContent = nomAffiche;
+const contenuMessage = document.createElement("div");
+contenuMessage.textContent = donnees.message || "";
 
-  const contenuMessage = document.createElement("div");
-  contenuMessage.textContent = donnees.message || "";
+// AFFICHER L'HEURE DU MESSAGE REÇU
+const heure = document.createElement("small");
+heure.textContent = formaterHeureMessage(donnees.date);
+heure.style.display = "block";
+heure.style.textAlign = "right";
+heure.style.color = "#64748b";
+heure.style.marginTop = "5px";
 
-  bulle.appendChild(nomExpediteur);
-  bulle.appendChild(contenuMessage);
-
+bulle.appendChild(nomExpediteur);
+bulle.appendChild(contenuMessage);
+bulle.appendChild(heure);
   zoneMessages.appendChild(bulle);
 
   zoneMessages.scrollTop = zoneMessages.scrollHeight;
@@ -5115,10 +5151,19 @@ if (donnees.type === "chat_public") {
   nomExpediteur.textContent = nomAffiche;
 
   const contenuMessage = document.createElement("div");
-  contenuMessage.textContent = donnees.message || "";
+contenuMessage.textContent = donnees.message || "";
 
-  bulle.appendChild(nomExpediteur);
-  bulle.appendChild(contenuMessage);
+// AFFICHER L'HEURE DU MESSAGE REÇU
+const heure = document.createElement("small");
+heure.textContent = formaterHeureMessage(donnees.date);
+heure.style.display = "block";
+heure.style.textAlign = "right";
+heure.style.color = "#64748b";
+heure.style.marginTop = "5px";
+
+bulle.appendChild(nomExpediteur);
+bulle.appendChild(contenuMessage);
+bulle.appendChild(heure);
 
   zoneMessages.appendChild(bulle);
 
