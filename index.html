@@ -847,6 +847,22 @@ footer {
   align-items: center;
   justify-content: center;
 }
+  /* ANIMATION DISCRÈTE DES NOUVEAUX MESSAGES */
+.message-recu-clignote {
+  animation: clignoterMessage 0.8s ease-in-out 3;
+}
+
+@keyframes clignoterMessage {
+  0%, 100% {
+    background-color: #e2e8f0;
+    box-shadow: none;
+  }
+
+  50% {
+    background-color: #bfdbfe;
+    box-shadow: 0 0 10px rgba(37, 99, 235, 0.35);
+  }
+}
 
 @media (max-width: 600px) {
   #fenetreChat {
@@ -5107,6 +5123,9 @@ heure.style.marginTop = "5px";
 bulle.appendChild(nomExpediteur);
 bulle.appendChild(contenuMessage);
 bulle.appendChild(heure);
+
+  // FAIRE CLIGNOTER LE NOUVEAU MESSAGE
+bulle.classList.add("message-recu-clignote");
   zoneMessages.appendChild(bulle);
 
   zoneMessages.scrollTop = zoneMessages.scrollHeight;
@@ -5164,7 +5183,10 @@ heure.style.marginTop = "5px";
 bulle.appendChild(nomExpediteur);
 bulle.appendChild(contenuMessage);
 bulle.appendChild(heure);
-
+  
+// FAIRE CLIGNOTER LE NOUVEAU MESSAGE
+bulle.classList.add("message-recu-clignote");
+  
   zoneMessages.appendChild(bulle);
 
   zoneMessages.scrollTop = zoneMessages.scrollHeight;
