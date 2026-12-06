@@ -832,6 +832,20 @@ footer {
 #btnChat {
   position: relative;
 }
+  /* ALERTE ROUGE NOUVEAU MESSAGE */
+#btnChat.alerte-chat {
+  animation: clignotementChatRouge 0.7s infinite;
+}
+
+@keyframes clignotementChatRouge {
+  0%, 100% {
+    background-color: #173b67;
+  }
+
+  50% {
+    background-color: #dc3545;
+  }
+}
 
 #badgeChat {
   display: none;
@@ -1259,9 +1273,18 @@ const btnChatPrive = document.getElementById("btnChatPrive");
 
 const zoneDestinataireChat = document.getElementById("zoneDestinataireChat");
 
+  // SIGNALER UN NOUVEAU MESSAGE
+function signalerNouveauMessage() {
+  if (fenetreChat.style.display !== "flex") {
+    btnChat.classList.add("alerte-chat");
+  }
+}
 // OUVRIR LE CHAT
 btnChat.addEventListener("click", function() {
   fenetreChat.style.display = "flex";
+
+  // ARRÊTER LE SIGNAL ROUGE
+  btnChat.classList.remove("alerte-chat");
 });
 
 // FERMER LE CHAT
@@ -5128,6 +5151,9 @@ bulle.appendChild(heure);
 bulle.classList.add("message-recu-clignote");
   zoneMessages.appendChild(bulle);
 
+  // SIGNALER LE NOUVEAU MESSAGE PRIVÉ
+signalerNouveauMessage();
+
   zoneMessages.scrollTop = zoneMessages.scrollHeight;
 
   console.log("Message privé reçu avec succès.");
@@ -5188,6 +5214,9 @@ bulle.appendChild(heure);
 bulle.classList.add("message-recu-clignote");
   
   zoneMessages.appendChild(bulle);
+  // SIGNALER LE NOUVEAU MESSAGE COLLECTIF
+signalerNouveauMessage();
+  
 
   zoneMessages.scrollTop = zoneMessages.scrollHeight;
 
