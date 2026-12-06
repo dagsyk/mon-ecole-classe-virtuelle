@@ -5001,10 +5001,24 @@ const zoneMessages = document.getElementById("messagesPrives");
   bulle.style.borderRadius = "10px";
   bulle.style.maxWidth = "85%";
   bulle.style.alignSelf = "flex-start";
+const nomExpediteur = document.createElement("strong");
 
-  const nomExpediteur = document.createElement("strong");
-  nomExpediteur.textContent =
-    participant ? participant.identity : "Participant";
+let nomAffiche = participant ? participant.identity : "Participant";
+
+try {
+  const informations = participant.metadata
+    ? JSON.parse(participant.metadata)
+    : {};
+
+  if (informations.nomComplet) {
+    nomAffiche = informations.nomComplet;
+  }
+
+} catch (erreur) {
+  console.warn("Impossible de récupérer le nom du participant.");
+}
+
+nomExpediteur.textContent = nomAffiche;
 
   const contenuMessage = document.createElement("div");
   contenuMessage.textContent = donnees.message || "";
