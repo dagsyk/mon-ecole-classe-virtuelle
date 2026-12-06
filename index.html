@@ -794,6 +794,17 @@ footer {
   gap: 10px;
 }
 
+#messagesCollectifs,
+#messagesPrives {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+}
+  
 #zoneSaisieChat {
   display: flex;
   gap: 8px;
@@ -1126,7 +1137,7 @@ footer {
 <div id="messagesChat">
 
   <!-- ZONE DES MESSAGES COLLECTIFS -->
-  <div id="messagesCollectifs" style="display:none;">
+<div id="messagesCollectifs" style="display:flex; flex-direction:column;">
 
     <div style="text-align:center;color:#888;padding:20px;">
       Bienvenue dans le chat collectif !
@@ -1135,7 +1146,7 @@ footer {
   </div>
 
   <!-- ZONE DES MESSAGES PRIVÉS -->
-  <div id="messagesPrives">
+<div id="messagesPrives" style="display:none; flex-direction:column;">
 
     <div style="text-align:center;color:#888;padding:20px;">
       Bienvenue dans les conversations privées !
