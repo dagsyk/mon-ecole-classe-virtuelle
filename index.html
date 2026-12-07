@@ -8,82 +8,6 @@
   <script>
 // URL DE L'APPLICATION GOOGLE APPS SCRIPT
 const urlAppsScript = "https://script.google.com/macros/s/AKfycbz8DtZofH73RdQYJZBakzFUxJN074U5x8EvHZ3I0rWt9e5v5nZNiCZTR9JxOi8CzK49/exec";
-
-   function verifierResultatAutorisation(requestId) {
-
-  return new Promise((resolve, reject) => {
-
-    const callback = "retourAutorisation_" +
-      requestId.substring(0, 20);
-
-    let termine = false;
-    let delaiGlobal;
-
-    function nettoyer() {
-      termine = true;
-      clearTimeout(delaiGlobal);
-      delete window[callback];
-    }
-
-    delaiGlobal = setTimeout(() => {
-      nettoyer();
-      reject(new Error("Le serveur n'a pas répondu après 30 secondes."));
-    }, 30000);
-
-    window[callback] = function(resultat) {
-
-      if (termine) return;
-
-      if (resultat.status === "TERMINE") {
-
-        nettoyer();
-
-        if (resultat.success === true) {
-          resolve(resultat);
-        } else {
-          reject(new Error(
-            resultat.message || "L'autorisation a échoué."
-          ));
-        }
-
-      } else {
-
-        setTimeout(interrogerServeur, 1000);
-
-      }
-    };
-
-    function interrogerServeur() {
-
-      if (termine) return;
-
-      const script = document.createElement("script");
-
-      script.src = urlAppsScript +
-        "?api=uploadStatus" +
-        "&requestId=" + encodeURIComponent(requestId) +
-        "&callback=" + encodeURIComponent(callback) +
-        "&t=" + Date.now();
-
-      script.onerror = function() {
-        script.remove();
-        if (!termine) {
-          setTimeout(interrogerServeur, 1000);
-        }
-      };
-
-      script.onload = function() {
-        script.remove();
-      };
-
-      document.body.appendChild(script);
-    }
-
-    interrogerServeur();
-
-  });
-
-}
 </script>
   <script src="https://cdn.jsdelivr.net/npm/livekit-client/dist/livekit-client.umd.min.js"></script>
 <script type="module">
@@ -1172,28 +1096,6 @@ footer {
 
     </div>
 
-    <!-- DEMANDES DE PRISE DE PAROLE -->
-<div id="demandesParole"
-     style="
-       display:none;
-       position:fixed;
-       top:100px;
-       right:20px;
-       width:280px;
-       max-height:350px;
-       overflow-y:auto;
-       background:white;
-       padding:15px;
-       border-radius:12px;
-       box-shadow:0 4px 15px rgba(0,0,0,0.2);
-       z-index:9999;
-     ">
-
-  <h3>✋ Demandes de parole</h3>
-
-</div>
-
-    
     <!-- COMMANDES -->
    
 <!-- COMMANDES COMPACTES -->
@@ -1202,13 +1104,6 @@ footer {
   <button id="btnMicro" title="Activer le microphone" aria-label="Microphone" disabled>
     🎙️
   </button>
-
-  <button id="btnLeverMain"
-        title="Lever la main"
-        aria-label="Lever la main"
-        style="display:none;">
-  ✋
-</button>
 
   <button id="btnCamera" title="Activer la caméra" aria-label="Caméra" disabled>
     📷
@@ -3762,10 +3657,7 @@ document.getElementById("informationsSupport").textContent =
 
       statut.textContent = "Connexion à la salle en cours...";
 
-     salle = new LivekitClient.Room({
-  adaptiveStream: true,
-  dynacast: false
-});
+      salle = new LivekitClient.Room();
 
       console.log("Version LiveKit :", LivekitClient.version || "non indiquée");
 console.log("Envoi PDF :", typeof salle.localParticipant.sendFile);
@@ -4268,13 +4160,7 @@ if (roleUtilisateur === "ETUDIANT") {
       actualiserListeParticipants();
       actualiserStatutProfesseur();
       statut.textContent = "Vous êtes connecté à la salle de cours.";
-     document.getElementById("btnMicro").disabled =
-  roleUtilisateur !== "PROFESSEUR";
-
-      // AFFICHER LE BOUTON LEVER LA MAIN POUR L'ÉTUDIANT
-document.getElementById("btnLeverMain").style.display =
-  roleUtilisateur === "ETUDIANT" ? "inline-block" : "none";
-      
+      document.getElementById("btnMicro").disabled = false;
        document.getElementById("btnCamera").disabled = false;
      document.getElementById("btnPartage").disabled = false;
      document.getElementById("btnQuitter").disabled = false;
@@ -4285,37 +4171,19 @@ document.getElementById("btnLeverMain").style.display =
     }
   }
 
-function recevoirPiste(track, publication, participant) {
+  function recevoirPiste(track, publication, participant) {
+    const element = track.attach();
+    const videos = document.getElementById("videos");
 
-  const element = track.attach();
-  const videos = document.getElementById("videos");
+    element.dataset.participant = participant.identity;
 
-  element.dataset.participant = participant.identity;
+    if (track.kind === "video") {
+      element.style.width = "320px";
+      element.style.maxWidth = "100%";
+    }
 
-  if (track.kind === "video") {
-
-    element.style.width = "320px";
-    element.style.maxWidth = "100%";
-
+    videos.appendChild(element);
   }
-
-  if (track.kind === "audio") {
-
-    element.autoplay = true;
-    element.muted = false;
-    element.controls = true;
-
-    console.log(
-      "PISTE AUDIO REÇUE :",
-      participant.identity,
-      track.sid
-    );
-
-  }
-
-  videos.appendChild(element);
-}
-
 // ACTUALISER LA LISTE DES PARTICIPANTS
 function actualiserListeParticipants() {
 
@@ -4476,81 +4344,7 @@ function actualiserStatutProfesseur() {
     ? "🟢 Professeur présent"
     : "🟠 En attente du professeur";
 }
-
-  // RETROUVER L'IDENTITÉ LIVEKIT DU PROFESSEUR
-function obtenirIdentiteProfesseur() {
-
-  if (!salle) return null;
-
-  for (const participant of salle.remoteParticipants.values()) {
-
-    try {
-      const infos = participant.metadata
-        ? JSON.parse(participant.metadata)
-        : {};
-
-      if (infos.role === "PROFESSEUR") {
-        return participant.identity;
-      }
-
-    } catch (erreur) {
-      console.error("Erreur lecture métadonnées :", erreur);
-    }
-  }
-
-  return null;
-}
-
-  // LEVER LA MAIN POUR DEMANDER LA PAROLE
-document.getElementById("btnLeverMain").addEventListener("click", async function() {
-
-  try {
-
-    if (!salle || !salle.localParticipant) {
-      alert("La salle n'est pas connectée.");
-      return;
-    }
-
-    const identiteProfesseur = obtenirIdentiteProfesseur();
-
-    if (!identiteProfesseur) {
-      alert("Le professeur n'est pas encore connecté.");
-      return;
-    }
-
-    const donnees = {
-      type: "demande_parole",
-      identite: salle.localParticipant.identity,
-      nom: nomUtilisateur,
-      role: "ETUDIANT"
-    };
-
-    const payload = new TextEncoder().encode(
-      JSON.stringify(donnees)
-    );
-
-    await salle.localParticipant.publishData(
-      payload,
-      {
-        reliable: true,
-        destinationIdentities: [identiteProfesseur]
-      }
-    );
-
-    this.textContent = "✋";
-    this.disabled = true;
-    this.title = "Demande de parole envoyée";
-
-    console.log("Demande de parole envoyée au professeur.");
-
-  } catch (erreur) {
-
-    console.error("Erreur demande de parole :", erreur);
-    alert("Impossible d'envoyer la demande.");
-
-  }
-
-});
+  
   
   function retirerPiste(track) {
     track.detach().forEach(element => element.remove());
@@ -4580,12 +4374,6 @@ this.title = microActif
 });
 // CAMÉRA
 document.getElementById("btnCamera").addEventListener("click", async function() {
-  // INTERDIRE LA CAMÉRA AUX ÉTUDIANTS
-  if (roleUtilisateur !== "PROFESSEUR") {
-    alert("La caméra est réservée au professeur.");
-    return;
-  }
-  
   try {
     cameraActive = !cameraActive;
 
@@ -5299,233 +5087,6 @@ async function recevoirDonnees(payload, participant) {
   participant ? participant.identity : "inconnu"
 );
 
-    // =====================================
-// RECEVOIR UNE DEMANDE DE PAROLE
-// =====================================
-
-if (donnees.type === "demande_parole") {
-
-  // Seul le professeur reçoit les demandes
-  if (roleUtilisateur !== "PROFESSEUR") {
-    return;
-  }
-const zoneDemandes = document.getElementById("demandesParole");
-
-if (!zoneDemandes) {
-  console.error("Zone des demandes de parole introuvable.");
-  return;
-}
-
-zoneDemandes.style.display = "block";
-  const demande = document.createElement("div");
-
-  demande.style.background = "#fff7ed";
-  demande.style.padding = "12px";
-  demande.style.marginBottom = "10px";
-  demande.style.borderRadius = "10px";
-
-  const nom = document.createElement("strong");
-  nom.textContent = donnees.nom || donnees.identite;
-
-  const texte = document.createElement("p");
-  texte.textContent = "✋ Demande à prendre la parole";
-
- demande.appendChild(nom);
-demande.appendChild(texte);
-
-// BOUTON ACCEPTER
-const btnAccepter = document.createElement("button");
-btnAccepter.textContent = "✅ Accepter";
-btnAccepter.style.marginRight = "8px";
-
-// AUTORISER UNIQUEMENT LE MICROPHONE
-btnAccepter.addEventListener("click", async function() {
-
-  if (!salle || !salle.name || !jetonAcces) {
-    alert("La connexion ou le jeton professeur est manquant.");
-    return;
-  }
-
-  const requestId = crypto.randomUUID().replace(/-/g, "");
-
-  btnAccepter.disabled = true;
-  btnAccepter.textContent = "⏳ Autorisation...";
-
-  try {
-
-    // 1. ENVOYER LA DEMANDE AU SERVEUR
-    await fetch(urlAppsScript, {
-      method: "POST",
-      mode: "no-cors",
-      headers: {
-        "Content-Type": "text/plain"
-      },
-      body: JSON.stringify({
-        action: "autoriserEtudiant",
-        requestId: requestId,
-        jeton: jetonAcces,
-        idCours: salle.name,
-        idEtudiant: donnees.identite,
-        source: "MICROPHONE",
-        autoriser: true
-      })
-    });
-
-    // 2. ATTENDRE LA CONFIRMATION DU SERVEUR
-    const resultat = await verifierResultatAutorisation(requestId);
-
-    console.log("Confirmation du serveur :", resultat);
-
-    // 3. INFORMER L'ÉTUDIANT
-    const reponse = {
-      type: "reponse_demande_parole",
-      decision: "ACCEPTEE",
-      identite: donnees.identite
-    };
-
-    const payload = new TextEncoder().encode(
-      JSON.stringify(reponse)
-    );
-
-    await salle.localParticipant.publishData(
-      payload,
-      {
-        reliable: true,
-        destinationIdentities: [donnees.identite]
-      }
-    );
-
-    // 4. RETIRER LA DEMANDE
-    demande.remove();
-
-    console.log(
-      "Microphone autorisé pour :",
-      donnees.identite
-    );
-
-  } catch (erreur) {
-
-    console.error("Erreur d'autorisation :", erreur);
-
-    alert(
-      "L'autorisation du microphone a échoué : " +
-      erreur.message
-    );
-
-    btnAccepter.disabled = false;
-    btnAccepter.textContent = "✅ Accepter";
-
-  }
-
-});
-
-  const reponse = {
-  type: "reponse_demande_parole",
-  decision: "ACCEPTEE",
-  identite: donnees.identite
-};
-
-const payload = new TextEncoder().encode(
-  JSON.stringify(reponse)
-);
-
-await salle.localParticipant.publishData(
-  payload,
-  {
-    reliable: true,
-    destinationIdentities: [donnees.identite]
-  }
-);
-
-// BOUTON REFUSER
-const btnRefuser = document.createElement("button");
-btnRefuser.textContent = "❌ Refuser";
-
-demande.appendChild(btnAccepter);
-demande.appendChild(btnRefuser);
-
-  // REFUSER LA DEMANDE DE PAROLE
-btnRefuser.addEventListener("click", async function() {
-
-  const reponse = {
-    type: "reponse_demande_parole",
-    decision: "REFUSEE",
-    identite: donnees.identite
-  };
-
-  const payload = new TextEncoder().encode(
-    JSON.stringify(reponse)
-  );
-
-  await salle.localParticipant.publishData(
-    payload,
-    {
-      reliable: true,
-      destinationIdentities: [donnees.identite]
-    }
-  );
-
-  demande.remove();
-
-  console.log("Demande de parole refusée.");
-
-});
-  
-
-zoneDemandes.appendChild(demande);
-
-  console.log("Demande de parole reçue :", donnees.identite);
-
-  return;
-}
-
-// =====================================
-// RECEVOIR LA RÉPONSE À LA DEMANDE DE PAROLE
-// =====================================
-if (donnees.type === "reponse_demande_parole") {
-
-  if (donnees.identite !== salle.localParticipant.identity) {
-    return;
-  }
-
-  if (donnees.decision === "ACCEPTEE") {
-
-    try {
-
-      await salle.localParticipant.setMicrophoneEnabled(true);
-
-      microActif = true;
-const boutonMicro = document.getElementById("btnMicro");
-
-if (boutonMicro) {
-  boutonMicro.disabled = false;
-}
-
-if (boutonMicro) {
-  boutonMicro.textContent = "🎤";
-  boutonMicro.title = "Désactiver le microphone";
-}
-      if (boutonMicro) {
-        boutonMicro.textContent = "🎤";
-        boutonMicro.title = "Désactiver le microphone";
-      }
-
-      alert("Le professeur a autorisé ton microphone.");
-
-    } catch (erreur) {
-      console.error("Activation du microphone impossible :", erreur);
-      alert("Impossible d'activer ton microphone.");
-
-    }
-
-  } else if (donnees.decision === "REFUSEE") {
-
-    alert("Le professeur a refusé ta demande de parole.");
-
-  }
-
-  return;
-}
     
 // =====================================
 // RECEVOIR UN MESSAGE PRIVÉ
