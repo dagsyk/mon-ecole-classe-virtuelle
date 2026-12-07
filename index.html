@@ -4285,19 +4285,37 @@ document.getElementById("btnLeverMain").style.display =
     }
   }
 
-  function recevoirPiste(track, publication, participant) {
-    const element = track.attach();
-    const videos = document.getElementById("videos");
+function recevoirPiste(track, publication, participant) {
 
-    element.dataset.participant = participant.identity;
+  const element = track.attach();
+  const videos = document.getElementById("videos");
 
-    if (track.kind === "video") {
-      element.style.width = "320px";
-      element.style.maxWidth = "100%";
-    }
+  element.dataset.participant = participant.identity;
 
-    videos.appendChild(element);
+  if (track.kind === "video") {
+
+    element.style.width = "320px";
+    element.style.maxWidth = "100%";
+
   }
+
+  if (track.kind === "audio") {
+
+    element.autoplay = true;
+    element.muted = false;
+    element.controls = true;
+
+    console.log(
+      "PISTE AUDIO REÇUE :",
+      participant.identity,
+      track.sid
+    );
+
+  }
+
+  videos.appendChild(element);
+}
+
 // ACTUALISER LA LISTE DES PARTICIPANTS
 function actualiserListeParticipants() {
 
