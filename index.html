@@ -5474,15 +5474,16 @@ if (donnees.type === "reponse_demande_parole") {
       await salle.localParticipant.setMicrophoneEnabled(true);
 
       microActif = true;
-
-      const boutonMicro = document.getElementById("btnMicro");
+const boutonMicro = document.getElementById("btnMicro");
 
 if (boutonMicro) {
   boutonMicro.disabled = false;
 }
 
-      const boutonMicro = document.getElementById("btnMicro");
-
+if (boutonMicro) {
+  boutonMicro.textContent = "🎤";
+  boutonMicro.title = "Désactiver le microphone";
+}
       if (boutonMicro) {
         boutonMicro.textContent = "🎤";
         boutonMicro.title = "Désactiver le microphone";
