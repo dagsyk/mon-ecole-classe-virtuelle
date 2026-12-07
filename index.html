@@ -3762,7 +3762,10 @@ document.getElementById("informationsSupport").textContent =
 
       statut.textContent = "Connexion à la salle en cours...";
 
-      salle = new LivekitClient.Room();
+     salle = new LivekitClient.Room({
+  adaptiveStream: true,
+  dynacast: false
+});
 
       console.log("Version LiveKit :", LivekitClient.version || "non indiquée");
 console.log("Envoi PDF :", typeof salle.localParticipant.sendFile);
