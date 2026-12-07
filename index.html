@@ -924,6 +924,19 @@ footer {
         <p id="statut">En attente de connexion...</p>
       </div>
       <div id="statutConnexion">Salle virtuelle</div>
+
+      <div id="chronometreCours" style="
+  background:#174477;
+  color:white;
+  padding:10px 16px;
+  border-radius:8px;
+  font-size:20px;
+  font-weight:bold;
+  text-align:center;
+  min-width:120px;
+">
+  --:--
+</div>
     </div>
 
     <div class="espace-travail">
@@ -1231,7 +1244,12 @@ const documentsSupports = {};
   const parametres = new URLSearchParams(
     window.location.hash.substring(1)
   );
+const idCours = parametres.get("idCours") || "";
 
+const dateCours = parametres.get("dateCours") || "";
+const heureDebut = parametres.get("heureDebut") || "";
+const heureFin = parametres.get("heureFin") || "";
+  
   const jeton = parametres.get("jeton");
 const jetonAcces = parametres.get("jetonAcces");
 
@@ -1240,6 +1258,7 @@ console.log("JETON ACCÈS PROFESSEUR PRÉSENT :", !!jetonAcces);
   const urlLiveKit = parametres.get("url");
   const nomCours = parametres.get("cours");
   const roleUtilisateur = parametres.get("role") || "ETUDIANT";
+  const jetonAcces = parametres.get("jetonAcces") || "";
   const nomUtilisateur = parametres.get("nom") || "";
 
   const dateCours = parametres.get("dateCours") || "";
