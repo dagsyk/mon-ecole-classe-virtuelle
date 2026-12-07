@@ -8,6 +8,54 @@
   <script>
 // URL DE L'APPLICATION GOOGLE APPS SCRIPT
 const urlAppsScript = "https://script.google.com/macros/s/AKfycbz8DtZofH73RdQYJZBakzFUxJN074U5x8EvHZ3I0rWt9e5v5nZNiCZTR9JxOi8CzK49/exec";
+
+    function verifierResultatAutorisation(requestId) {
+
+  return new Promise((resolve, reject) => {
+
+    const callback = "retourAutorisation_" +
+      requestId.substring(0, 20);
+
+    const script = document.createElement("script");
+
+    const delai = setTimeout(() => {
+      nettoyer();
+      reject(new Error("Le serveur n'a pas répondu à temps."));
+    }, 15000);
+
+    function nettoyer() {
+      clearTimeout(delai);
+      delete window[callback];
+      script.remove();
+    }
+
+    window[callback] = function(resultat) {
+      nettoyer();
+
+      if (resultat.status === "TERMINE" && resultat.success === true) {
+        resolve(resultat);
+      } else if (resultat.status === "TERMINE" && resultat.success === false) {
+        reject(new Error(resultat.message || "Autorisation refusée."));
+      } else {
+        reject(new Error("L'autorisation n'est pas encore confirmée."));
+      }
+    };
+
+    script.src = urlAppsScript +
+      "?api=uploadStatus" +
+      "&requestId=" + encodeURIComponent(requestId) +
+      "&callback=" + encodeURIComponent(callback);
+
+    script.onerror = function() {
+      nettoyer();
+      reject(new Error("Impossible de vérifier la réponse du serveur."));
+    };
+
+    document.body.appendChild(script);
+
+  });
+
+}
 </script>
   <script src="https://cdn.jsdelivr.net/npm/livekit-client/dist/livekit-client.umd.min.js"></script>
 <script type="module">
@@ -5206,16 +5254,14 @@ if (donnees.type === "demande_parole") {
   if (roleUtilisateur !== "PROFESSEUR") {
     return;
   }
+const zoneDemandes = document.getElementById("demandesParole");
 
-  const zoneDemandes = document.getElementById("demandesParole");
+if (!zoneDemandes) {
+  console.error("Zone des demandes de parole introuvable.");
+  return;
+}
 
-  zoneDemandes.style.display = "block";
-
-  if (!zoneDemandes) {
-    console.error("Zone des demandes de parole introuvable.");
-    return;
-  }
-
+zoneDemandes.style.display = "block";
   const demande = document.createElement("div");
 
   demande.style.background = "#fff7ed";
@@ -5236,6 +5282,64 @@ demande.appendChild(texte);
 const btnAccepter = document.createElement("button");
 btnAccepter.textContent = "✅ Accepter";
 btnAccepter.style.marginRight = "8px";
+
+  // AUTORISER UNIQUEMENT LE MICROPHONE
+btnAccepter.addEventListener("click", async function() {
+
+  if (!salle || !salle.name || !jetonAcces) {
+    alert("La connexion ou le jeton professeur est manquant.");
+    return;
+  }
+
+  const requestId = crypto.randomUUID().replace(/-/g, "");
+
+  try {
+
+    await fetch(urlAppsScript, {
+      method: "POST",
+      mode: "no-cors",
+      headers: {
+        "Content-Type": "text/plain"
+      },
+      body: JSON.stringify({
+        action: "autoriserEtudiant",
+        requestId: requestId,
+        jeton: jetonAcces,
+        idCours: salle.name,
+        idEtudiant: donnees.identite,
+        source: "MICROPHONE",
+        autoriser: true
+      })
+    });
+
+    demande.remove();
+
+    console.log("Microphone autorisé pour :", donnees.identite);
+
+  } catch (erreur) {
+    console.error("Erreur :", erreur);
+    alert("Impossible d'envoyer l'autorisation.");
+  }
+
+});
+
+  const reponse = {
+  type: "reponse_demande_parole",
+  decision: "ACCEPTEE",
+  identite: donnees.identite
+};
+
+const payload = new TextEncoder().encode(
+  JSON.stringify(reponse)
+);
+
+await salle.localParticipant.publishData(
+  payload,
+  {
+    reliable: true,
+    destinationIdentities: [donnees.identite]
+  }
+);
 
 // BOUTON REFUSER
 const btnRefuser = document.createElement("button");
@@ -5275,6 +5379,31 @@ btnRefuser.addEventListener("click", async function() {
 zoneDemandes.appendChild(demande);
 
   console.log("Demande de parole reçue :", donnees.identite);
+
+  return;
+}
+
+// =====================================
+// RECEVOIR LA RÉPONSE À LA DEMANDE DE PAROLE
+// =====================================
+
+if (donnees.type === "reponse_demande_parole") {
+
+  if (donnees.identite !== salle.localParticipant.identity) {
+    return;
+  }
+
+  if (donnees.decision === "ACCEPTEE") {
+
+    await salle.localParticipant.setMicrophoneEnabled(true);
+
+    alert("Le professeur a autorisé ton microphone.");
+
+  } else if (donnees.decision === "REFUSEE") {
+
+    alert("Le professeur a refusé ta demande de parole.");
+
+  }
 
   return;
 }
