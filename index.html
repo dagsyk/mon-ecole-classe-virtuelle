@@ -9,49 +9,77 @@
 // URL DE L'APPLICATION GOOGLE APPS SCRIPT
 const urlAppsScript = "https://script.google.com/macros/s/AKfycbz8DtZofH73RdQYJZBakzFUxJN074U5x8EvHZ3I0rWt9e5v5nZNiCZTR9JxOi8CzK49/exec";
 
-    function verifierResultatAutorisation(requestId) {
+   function verifierResultatAutorisation(requestId) {
 
   return new Promise((resolve, reject) => {
 
     const callback = "retourAutorisation_" +
       requestId.substring(0, 20);
 
-    const script = document.createElement("script");
-
-    const delai = setTimeout(() => {
-      nettoyer();
-      reject(new Error("Le serveur n'a pas répondu à temps."));
-    }, 15000);
+    let termine = false;
+    let delaiGlobal;
 
     function nettoyer() {
-      clearTimeout(delai);
+      termine = true;
+      clearTimeout(delaiGlobal);
       delete window[callback];
-      script.remove();
     }
 
-    window[callback] = function(resultat) {
+    delaiGlobal = setTimeout(() => {
       nettoyer();
+      reject(new Error("Le serveur n'a pas répondu après 30 secondes."));
+    }, 30000);
 
-      if (resultat.status === "TERMINE" && resultat.success === true) {
-        resolve(resultat);
-      } else if (resultat.status === "TERMINE" && resultat.success === false) {
-        reject(new Error(resultat.message || "Autorisation refusée."));
+    window[callback] = function(resultat) {
+
+      if (termine) return;
+
+      if (resultat.status === "TERMINE") {
+
+        nettoyer();
+
+        if (resultat.success === true) {
+          resolve(resultat);
+        } else {
+          reject(new Error(
+            resultat.message || "L'autorisation a échoué."
+          ));
+        }
+
       } else {
-        reject(new Error("L'autorisation n'est pas encore confirmée."));
+
+        setTimeout(interrogerServeur, 1000);
+
       }
     };
 
-    script.src = urlAppsScript +
-      "?api=uploadStatus" +
-      "&requestId=" + encodeURIComponent(requestId) +
-      "&callback=" + encodeURIComponent(callback);
+    function interrogerServeur() {
 
-    script.onerror = function() {
-      nettoyer();
-      reject(new Error("Impossible de vérifier la réponse du serveur."));
-    };
+      if (termine) return;
 
-    document.body.appendChild(script);
+      const script = document.createElement("script");
+
+      script.src = urlAppsScript +
+        "?api=uploadStatus" +
+        "&requestId=" + encodeURIComponent(requestId) +
+        "&callback=" + encodeURIComponent(callback) +
+        "&t=" + Date.now();
+
+      script.onerror = function() {
+        script.remove();
+        if (!termine) {
+          setTimeout(interrogerServeur, 1000);
+        }
+      };
+
+      script.onload = function() {
+        script.remove();
+      };
+
+      document.body.appendChild(script);
+    }
+
+    interrogerServeur();
 
   });
 
@@ -4531,6 +4559,12 @@ this.title = microActif
 });
 // CAMÉRA
 document.getElementById("btnCamera").addEventListener("click", async function() {
+  // INTERDIRE LA CAMÉRA AUX ÉTUDIANTS
+  if (roleUtilisateur !== "PROFESSEUR") {
+    alert("La caméra est réservée au professeur.");
+    return;
+  }
+  
   try {
     cameraActive = !cameraActive;
 
@@ -5283,7 +5317,7 @@ const btnAccepter = document.createElement("button");
 btnAccepter.textContent = "✅ Accepter";
 btnAccepter.style.marginRight = "8px";
 
-  // AUTORISER UNIQUEMENT LE MICROPHONE
+// AUTORISER UNIQUEMENT LE MICROPHONE
 btnAccepter.addEventListener("click", async function() {
 
   if (!salle || !salle.name || !jetonAcces) {
@@ -5293,8 +5327,12 @@ btnAccepter.addEventListener("click", async function() {
 
   const requestId = crypto.randomUUID().replace(/-/g, "");
 
+  btnAccepter.disabled = true;
+  btnAccepter.textContent = "⏳ Autorisation...";
+
   try {
 
+    // 1. ENVOYER LA DEMANDE AU SERVEUR
     await fetch(urlAppsScript, {
       method: "POST",
       mode: "no-cors",
@@ -5312,13 +5350,50 @@ btnAccepter.addEventListener("click", async function() {
       })
     });
 
+    // 2. ATTENDRE LA CONFIRMATION DU SERVEUR
+    const resultat = await verifierResultatAutorisation(requestId);
+
+    console.log("Confirmation du serveur :", resultat);
+
+    // 3. INFORMER L'ÉTUDIANT
+    const reponse = {
+      type: "reponse_demande_parole",
+      decision: "ACCEPTEE",
+      identite: donnees.identite
+    };
+
+    const payload = new TextEncoder().encode(
+      JSON.stringify(reponse)
+    );
+
+    await salle.localParticipant.publishData(
+      payload,
+      {
+        reliable: true,
+        destinationIdentities: [donnees.identite]
+      }
+    );
+
+    // 4. RETIRER LA DEMANDE
     demande.remove();
 
-    console.log("Microphone autorisé pour :", donnees.identite);
+    console.log(
+      "Microphone autorisé pour :",
+      donnees.identite
+    );
 
   } catch (erreur) {
-    console.error("Erreur :", erreur);
-    alert("Impossible d'envoyer l'autorisation.");
+
+    console.error("Erreur d'autorisation :", erreur);
+
+    alert(
+      "L'autorisation du microphone a échoué : " +
+      erreur.message
+    );
+
+    btnAccepter.disabled = false;
+    btnAccepter.textContent = "✅ Accepter";
+
   }
 
 });
@@ -5386,7 +5461,6 @@ zoneDemandes.appendChild(demande);
 // =====================================
 // RECEVOIR LA RÉPONSE À LA DEMANDE DE PAROLE
 // =====================================
-
 if (donnees.type === "reponse_demande_parole") {
 
   if (donnees.identite !== salle.localParticipant.identity) {
@@ -5395,9 +5469,32 @@ if (donnees.type === "reponse_demande_parole") {
 
   if (donnees.decision === "ACCEPTEE") {
 
-    await salle.localParticipant.setMicrophoneEnabled(true);
+    try {
 
-    alert("Le professeur a autorisé ton microphone.");
+      await salle.localParticipant.setMicrophoneEnabled(true);
+
+      microActif = true;
+
+      const boutonMicro = document.getElementById("btnMicro");
+
+if (boutonMicro) {
+  boutonMicro.disabled = false;
+}
+
+      const boutonMicro = document.getElementById("btnMicro");
+
+      if (boutonMicro) {
+        boutonMicro.textContent = "🎤";
+        boutonMicro.title = "Désactiver le microphone";
+      }
+
+      alert("Le professeur a autorisé ton microphone.");
+
+    } catch (erreur) {
+      console.error("Activation du microphone impossible :", erreur);
+      alert("Impossible d'activer ton microphone.");
+
+    }
 
   } else if (donnees.decision === "REFUSEE") {
 
@@ -5407,7 +5504,6 @@ if (donnees.type === "reponse_demande_parole") {
 
   return;
 }
-
     
 // =====================================
 // RECEVOIR UN MESSAGE PRIVÉ
